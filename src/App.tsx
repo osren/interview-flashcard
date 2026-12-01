@@ -37,6 +37,8 @@ const ProjectsIndex = lazyPage(() => import('@/pages/Projects'), 'ProjectsIndex'
 const ProjectDetail = lazyPage(() => import('@/pages/Projects'), 'ProjectDetail');
 const MpxIndex = lazyPage(() => import('@/pages/Mpx'), 'MpxIndex');
 const MpxChapter = lazyPage(() => import('@/pages/Mpx'), 'MpxChapter');
+const BackendIndex = lazyPage(() => import('@/pages/Backend'), 'BackendIndex');
+const BackendChapter = lazyPage(() => import('@/pages/Backend'), 'BackendChapter');
 const CustomCardsPage = lazyPage(() => import('@/pages/Custom'), 'CustomCardsPage');
 const ResumePage = lazyPage(() => import('@/pages/Resume/ResumePage'), 'ResumePage');
 const InterviewIndex = lazyPage(() => import('@/pages/Interview'), 'InterviewIndex');
@@ -123,6 +125,23 @@ function App() {
                 element={
                   <LazyRoute>
                     <MpxChapter />
+                  </LazyRoute>
+                }
+              />
+
+              <Route
+                path="/backend"
+                element={
+                  <LazyRoute>
+                    <BackendIndex />
+                  </LazyRoute>
+                }
+              />
+              <Route
+                path="/backend/:chapterId"
+                element={
+                  <LazyRoute>
+                    <BackendChapter />
                   </LazyRoute>
                 }
               />

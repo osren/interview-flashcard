@@ -5,7 +5,7 @@ export type CardStatus = 'unvisited' | 'remembered' | 'review';
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
 // 模块类型
-export type ModuleType = 'core' | 'projects' | 'algorithms' | 'custom' | 'ai' | 'interview' | 'mpx';
+export type ModuleType = 'core' | 'projects' | 'algorithms' | 'custom' | 'ai' | 'interview' | 'mpx' | 'backend';
 
 // 卡片数据结构
 export interface FlashCard {

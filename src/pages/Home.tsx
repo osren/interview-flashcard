@@ -1,5 +1,6 @@
 import { useCardStore } from '@/store';
 import { CORE_TOTAL_CARD_COUNT, coreChapters, loadAllCoreCards } from '@/data/core';
+import { BACKEND_TOTAL_CARD_COUNT, backendChapters, loadAllBackendCards } from '@/data/backend';
 import { PROJECT_TOTAL_CARD_COUNT, projectChapters, loadAllProjectCards } from '@/data/projects';
 import { mpxCards, mpxChapters } from '@/data/mpx/mpx';
 import { handbookGroups, handbookItems } from '@/data/llm-handbook';
@@ -8,7 +9,7 @@ import { motion } from 'framer-motion';
 import { Progress, ModuleTile } from '@/components/ui';
 import { StreakCalendar } from '@/components/Streak';
 import { Logo } from '@/components/Layout/Logo';
-import { BookOpen, Rocket, Briefcase, Bot, Sparkles, FileJson } from 'lucide-react';
+import { BookOpen, Rocket, Briefcase, Bot, Sparkles, FileJson, Server } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 const modules = [
@@ -19,6 +20,14 @@ const modules = [
     description: 'JavaScript / TypeScript / React / 浏览器等核心知识',
     cardCount: CORE_TOTAL_CARD_COUNT,
     chapters: coreChapters.length,
+  },
+  {
+    path: '/backend',
+    icon: <Server size={28} strokeWidth={2.5} />,
+    title: '后端专项 · Java 栈',
+    description: 'JVM / 并发 / Spring / MySQL / Redis / 分布式',
+    cardCount: BACKEND_TOTAL_CARD_COUNT,
+    chapters: backendChapters.length,
   },
   {
     path: '/mpx',
@@ -81,9 +90,9 @@ export function Home() {
     // 延迟 1 秒后加载完整数据（用户可能已经跳转到其他页面）
     const timer = setTimeout(() => {
       setIsLoadingFull(true);
-      void Promise.all([loadAllCoreCards(), loadAllProjectCards()]).then(([core, projects]) => {
+      void Promise.all([loadAllCoreCards(), loadAllProjectCards(), loadAllBackendCards()]).then(([core, projects, backend]) => {
         if (cancelled) return;
-        setLoadedCardIds([...core, ...projects, ...mpxCards].map((c) => c.id));
+        setLoadedCardIds([...core, ...projects, ...backend, ...mpxCards].map((c) => c.id));
         setIsLoadingFull(false);
       });
     }, 1000);
@@ -100,7 +109,7 @@ export function Home() {
   );
 
   const estimatedTotal =
-    CORE_TOTAL_CARD_COUNT + PROJECT_TOTAL_CARD_COUNT + mpxCards.length + customCards.length;
+    CORE_TOTAL_CARD_COUNT + BACKEND_TOTAL_CARD_COUNT + PROJECT_TOTAL_CARD_COUNT + mpxCards.length + customCards.length;
   
   // 🚀 优化：使用 localStorage 缓存快速计算进度（避免全量遍历）
   const cachedRemembered = useMemo(() => {

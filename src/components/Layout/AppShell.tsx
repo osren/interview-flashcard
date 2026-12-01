@@ -45,7 +45,7 @@ const navGroups: NavGroup[] = [
     items: [
       { path: '/intro', label: '使用介绍', icon: Compass },
       { path: '/', label: '首页', icon: Home },
-      { path: '/core', label: '核心考点', icon: BookOpen },
+      { path: '/core', label: '学习', icon: BookOpen },
       { path: '/mpx', label: 'MPX', icon: Rocket },
       { path: '/projects', label: '项目复盘', icon: Briefcase },
       { path: '/llm-handbook', label: '大模型开发手册', icon: Bot },

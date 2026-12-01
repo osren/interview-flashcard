@@ -1,4 +1,5 @@
 import { coreChapters } from '@/data/core';
+import { backendChapters } from '@/data/backend';
 import { projectChapters } from '@/data/projects';
 
 /**
@@ -15,7 +16,7 @@ export const DEFAULT_DESCRIPTION =
   'InterviewFlash 是面向前端 / AI 方向求职者的面试备考工具：核心考点闪卡、项目复盘、MPX 专项、LLM 手册与 AI 面经，助你系统备战秋招。';
 
 export const DEFAULT_KEYWORDS =
-  '前端面试,AI 应用面试,秋招,面试闪卡,JavaScript,React,Vue,TypeScript,浏览器原理,项目复盘,MPX,LLM,RAG,Agent';
+  '前端面试,后端面试,Java 面试,AI 应用面试,秋招,面试闪卡,JavaScript,React,Vue,TypeScript,浏览器原理,Spring,MySQL,Redis,JVM,并发,项目复盘,MPX,LLM,RAG,Agent';
 
 export interface SeoMeta {
   title: string;
@@ -53,6 +54,10 @@ const PUBLIC_ROUTES: Record<string, { title: string; description: string }> = {
   '/projects': {
     title: '项目复盘',
     description: '实习与自研项目的架构、难点、性能优化与面试问答复盘。',
+  },
+  '/backend': {
+    title: '后端专项 · Java 栈',
+    description: 'Java 基础、JVM、并发、Spring、MySQL、Redis 与分布式后端面试考点闪卡。',
   },
   '/mpx': {
     title: 'MPX 专项',
@@ -114,6 +119,12 @@ export function resolveSeo(pathname: string): SeoMeta {
   const projectMatch = clean.match(/^\/projects\/([^/]+)/);
   if (projectMatch) {
     const meta = resolveChapterMeta(projectChapters, projectMatch[1]);
+    if (meta) return { ...meta, noindex: false };
+  }
+
+  const backendMatch = clean.match(/^\/backend\/([^/]+)/);
+  if (backendMatch) {
+    const meta = resolveChapterMeta(backendChapters, backendMatch[1]);
     if (meta) return { ...meta, noindex: false };
   }
 

@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { Heart, ChevronLeft, ChevronRight, X, BookOpen, Briefcase, Code, Wand, Sparkles, MessageSquare, Github, Rocket } from 'lucide-react';
+import { Heart, ChevronLeft, ChevronRight, X, BookOpen, Briefcase, Code, Wand, Sparkles, MessageSquare, Github, Rocket, Server } from 'lucide-react';
 import { FlashCard as FlashCardComponent } from '@/components/Card';
 import { TrendingCard } from '@/components/AI/TrendingCard';
 import { ImportExportModal } from '@/components/ImportExportModal';
@@ -20,7 +20,8 @@ import type { LucideIcon } from 'lucide-react';
 import { useInterviewSync } from '@/hooks/useInterviewSync';
 
 const moduleConfig: Record<ModuleType, { label: string; icon: LucideIcon; color: string }> = {
-  core: { label: '核心考点', icon: BookOpen, color: 'bg-blue-500' },
+  core: { label: '前端考点', icon: BookOpen, color: 'bg-blue-500' },
+  backend: { label: '后端专项', icon: Server, color: 'bg-amber-500' },
   mpx: { label: 'MPX 专项', icon: Rocket, color: 'bg-indigo-500' },
   projects: { label: '项目复盘', icon: Briefcase, color: 'bg-purple-500' },
   algorithms: { label: '刷题', icon: Code, color: 'bg-green-500' },
@@ -157,6 +158,7 @@ export function Favorites() {
   const groupedByModule = useMemo(() => {
     const groups: Record<ModuleType, ChapterGroup[]> = {
       core: [],
+      backend: [],
       mpx: [],
       projects: [],
       algorithms: [],
