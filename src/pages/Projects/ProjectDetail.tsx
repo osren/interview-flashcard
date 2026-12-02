@@ -11,6 +11,7 @@ import { useCardStoreHydrated } from '@/hooks/useCardStoreHydrated';
 import { useProjectStore } from '@/store/useProjectStore';
 import { loadProjectCards } from '@/data/projects';
 import { projectBackgrounds } from '@/data/projects/project-backgrounds';
+import { useIsOwner } from '@/lib/owner';
 
 const STATIC_PROJECT_META: Record<string, { title: string; exportTitle: string; subtitle: string }> = {
   interviewflash: { title: '⚡ InterviewFlash', exportTitle: 'InterviewFlash 秋招备战平台', subtitle: '一体化备战复盘' },
@@ -26,6 +27,7 @@ export function ProjectDetail() {
   const { projectId = '' } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
   const customProject = useProjectStore((state) => state.getProject(projectId));
+  const isOwner = useIsOwner();
   const customCards = useCardStore((state) => state.customCards);
   const getMergedCards = useCardStore((state) => state.getMergedCards);
   const addCustomCard = useCardStore((state) => state.addCustomCard);
@@ -71,7 +73,7 @@ export function ProjectDetail() {
     setIsAdding(false);
   };
 
-  if (projectId.startsWith('custom-') && !customProject) {
+  if (!customProject && !isOwner) {
     return (
       <div className="min-h-screen app-bg flex flex-col items-center justify-center gap-4">
         <p className="text-ink-muted">项目不存在或已被删除</p>

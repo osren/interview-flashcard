@@ -118,10 +118,10 @@ export function CoreArt() {
 /** 02 项目复盘：四套项目卡 */
 export function ProjectArt() {
   const projects = [
-    { name: 'InterviewFlash', hint: '前端性能 · 可观测', done: 72 },
-    { name: '滴滴实习', hint: '监控 · 告警降噪', done: 60 },
-    { name: 'GResume', hint: '编辑器 · 同步', done: 41 },
-    { name: 'AI 降噪链路', hint: '工程取舍', done: 28 },
+    { name: '自研工具', hint: '前端性能 · 可观测', done: 72 },
+    { name: '实习项目', hint: '监控 · 链路优化', done: 60 },
+    { name: '作品集项目', hint: '编辑器 · 同步', done: 41 },
+    { name: '工程实践', hint: '取舍与权衡', done: 28 },
   ];
 
   return (

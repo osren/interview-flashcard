@@ -1,4 +1,4 @@
-import { useParams } from 'react-router-dom';
+import { useParams, Navigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Plus } from 'lucide-react';
@@ -6,6 +6,7 @@ import { StudyReader } from '@/components/StudyReader';
 import { useCardStore } from '@/store';
 import { mpxCards, mpxChapters } from '@/data/mpx/mpx';
 import { useCardStoreHydrated } from '@/hooks/useCardStoreHydrated';
+import { useIsOwner } from '@/lib/owner';
 import { Button } from '@/components/ui';
 import { LazyMDEditor } from '@/components/ui/LazyMDEditor';
 import type { FlashCard } from '@/types';
@@ -20,6 +21,9 @@ export function MpxChapter() {
   const customCards = useCardStore((state) => state.customCards);
   const getMergedCards = useCardStore((state) => state.getMergedCards);
   const addCustomCard = useCardStore((state) => state.addCustomCard);
+  const isOwner = useIsOwner();
+
+  if (!isOwner) return <Navigate to="/" replace />;
 
   useEffect(() => {
     if (!hydrated || !chapterId) return;

@@ -5,6 +5,7 @@ import { useCardStore } from '@/store';
 import { projectChapters } from '@/data/projects';
 import { PageShell, SectionHeader, Badge } from '@/components/ui';
 import { useProjectStore } from '@/store/useProjectStore';
+import { useIsOwner } from '@/lib/owner';
 import { Plus, Edit2, Trash2, X, Briefcase } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui';
@@ -56,6 +57,7 @@ export function ProjectsIndex() {
   const navigate = useNavigate();
   const { lastVisitedProject } = useCardStore();
   const { customProjects, addProject, updateProject, deleteProject } = useProjectStore();
+  const isOwner = useIsOwner();
 
   useEffect(() => {
     const shouldRedirect = sessionStorage.getItem('from_project_detail') === 'true';
@@ -75,16 +77,18 @@ export function ProjectsIndex() {
     topics: '',
   });
 
-  // 合并静态项目 + 自定义项目
-  const staticProjects: ProjectCard[] = projectChapters.map((chapter) => ({
-    id: chapter.id,
-    title: moduleInfo[chapter.id as keyof typeof moduleInfo]?.title || chapter.title,
-    description: chapter.description,
-    cardCount: chapter.cardCount,
-    icon: moduleInfo[chapter.id as keyof typeof moduleInfo]?.icon || '📁',
-    topics: moduleInfo[chapter.id as keyof typeof moduleInfo]?.topics || [],
-    isCustom: false,
-  }));
+  // 内置静态项目仅预置内容所有者可见；其它用户从空白列表开始，手动新增或导入自己的项目
+  const staticProjects: ProjectCard[] = isOwner
+    ? projectChapters.map((chapter) => ({
+        id: chapter.id,
+        title: moduleInfo[chapter.id as keyof typeof moduleInfo]?.title || chapter.title,
+        description: chapter.description,
+        cardCount: chapter.cardCount,
+        icon: moduleInfo[chapter.id as keyof typeof moduleInfo]?.icon || '📁',
+        topics: moduleInfo[chapter.id as keyof typeof moduleInfo]?.topics || [],
+        isCustom: false,
+      }))
+    : [];
 
   const allProjects: ProjectCard[] = [
     ...staticProjects,
@@ -135,8 +139,18 @@ export function ProjectsIndex() {
       <SectionHeader
         icon={<Briefcase size={24} className="text-white" strokeWidth={2.5} />}
         title="项目针对性复盘"
-        description="针对滴滴商旅、性能监控、AI 告警降噪和 GResume 项目进行深度复盘"
+        description="把你做过的项目整理成架构、难点、取舍与收益的复盘卡片；可手动新增，也可通过导入恢复已有项目"
       />
+
+      {allProjects.length === 0 && (
+        <div className="surface-card p-8 text-center">
+          <div className="text-4xl mb-3">📁</div>
+          <h2 className="text-lg font-semibold text-ink mb-2">还没有项目复盘</h2>
+          <p className="text-sm text-ink-secondary mb-5">
+            点击右下角按钮新增你的项目，或在卡片页通过导入恢复已有的复盘内容。
+          </p>
+        </div>
+      )}
 
       <div className="grid gap-5">
           {allProjects.map((project, index) => {

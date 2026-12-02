@@ -28,6 +28,15 @@ import { Logo } from '@/components/Layout/Logo';
 import { SidebarPomodoro } from '@/components/Pomodoro';
 import { BackToTop } from './BackToTop';
 import { useAuth, LoginModal, ProfileModal, UserAvatar } from '@/components/Auth';
+import { useIsOwner } from '@/lib/owner';
+
+interface NavItem {
+  path: string;
+  label: string;
+  icon: LucideIcon;
+  /** 仅预置内容所有者可见（个人专属入口） */
+  ownerOnly?: boolean;
+}
 
 interface NavItem {
   path: string;
@@ -47,7 +56,7 @@ const navGroups: NavGroup[] = [
       { path: '/intro', label: '使用介绍', icon: Compass },
       { path: '/', label: '首页', icon: Home },
       { path: '/core', label: '学习', icon: BookOpen },
-      { path: '/mpx', label: 'MPX', icon: Rocket },
+      { path: '/mpx', label: 'MPX', icon: Rocket, ownerOnly: true },
       { path: '/projects', label: '项目复盘', icon: Briefcase },
       { path: '/llm-handbook', label: '大模型开发手册', icon: Bot },
     ],
@@ -97,6 +106,7 @@ export function AppShell({ children }: AppShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const isOwner = useIsOwner();
 
   useEffect(() => {
     if (needsProfileSetup) setProfileOpen(true);
@@ -142,7 +152,9 @@ export function AppShell({ children }: AppShellProps) {
             </div>
           )}
           <div className="space-y-1">
-            {group.items.map((item) => {
+            {group.items
+              .filter((item) => !item.ownerOnly || isOwner)
+              .map((item) => {
               const active = isActive(item.path);
               const Icon = item.icon;
               return (

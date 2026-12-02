@@ -13,10 +13,10 @@ export const SITE_NAME = 'InterviewFlash';
 export const SITE_LOCALE = 'zh-CN';
 
 export const DEFAULT_DESCRIPTION =
-  'InterviewFlash 是面向前端 / AI 方向求职者的面试备考工具：核心考点闪卡、项目复盘、MPX 专项、LLM 手册与 AI 面经，助你系统备战秋招。';
+  'InterviewFlash 是面向前端 / AI 方向求职者的面试备考工具：核心考点闪卡、项目复盘、LLM 手册与 AI 面经，助你系统备战秋招。';
 
 export const DEFAULT_KEYWORDS =
-  '前端面试,后端面试,Java 面试,AI 应用面试,秋招,面试闪卡,JavaScript,React,Vue,TypeScript,浏览器原理,Spring,MySQL,Redis,JVM,并发,项目复盘,MPX,LLM,RAG,Agent';
+  '前端面试,后端面试,Java 面试,AI 应用面试,秋招,面试闪卡,JavaScript,React,Vue,TypeScript,浏览器原理,Spring,MySQL,Redis,JVM,并发,项目复盘,LLM,RAG,Agent';
 
 export interface SeoMeta {
   title: string;
@@ -41,6 +41,7 @@ const NOINDEX_PREFIXES = [
   '/ai',
   '/rjsf',
   '/preview',
+  '/mpx',
 ];
 
 /** 公开静态路由的标题与摘要。 */
@@ -53,15 +54,11 @@ const PUBLIC_ROUTES: Record<string, { title: string; description: string }> = {
   },
   '/projects': {
     title: '项目复盘',
-    description: '实习与自研项目的架构、难点、性能优化与面试问答复盘。',
+    description: '把你的项目整理成架构、难点、性能优化与面试问答复盘卡片，支持手动新增与导入。',
   },
   '/backend': {
     title: '后端专项 · Java 栈',
     description: 'Java 基础、JVM、并发、Spring、MySQL、Redis 与分布式后端面试考点闪卡。',
-  },
-  '/mpx': {
-    title: 'MPX 专项',
-    description: '滴滴小程序框架 MPX 的语法、系统架构与工程化学习资料。',
   },
   '/llm-handbook': {
     title: 'LLM 手册',
@@ -85,6 +82,17 @@ const MPX_CHAPTERS: ChapterLike[] = [
   { id: 'dev-guide', title: 'MPX 开发指南', description: 'fe-esflight 开发流程指南，适用于新入职前端实习生' },
   { id: 'mpx-basic', title: 'MPX 基础语法', description: 'MPX 框架核心语法闪卡，涵盖模板、响应式、组件、生命周期、插槽' },
 ];
+
+/** 仅预置内容所有者可见的内置静态项目章节，不作为公开落地页收录。 */
+const STATIC_PROJECT_IDS = new Set([
+  'interviewflash',
+  'didi',
+  'didi-performance',
+  'ai-monitor',
+  'gresume',
+  'didi-interview-guide',
+  'comprehensive-interview',
+]);
 
 function findChapter(chapters: ChapterLike[], id: string): ChapterLike | undefined {
   return chapters.find((chapter) => chapter.id === id);
@@ -118,8 +126,10 @@ export function resolveSeo(pathname: string): SeoMeta {
 
   const projectMatch = clean.match(/^\/projects\/([^/]+)/);
   if (projectMatch) {
-    const meta = resolveChapterMeta(projectChapters, projectMatch[1]);
-    if (meta) return { ...meta, noindex: false };
+    const projectId = projectMatch[1];
+    const meta = resolveChapterMeta(projectChapters, projectId);
+    const privatePage = STATIC_PROJECT_IDS.has(projectId) || projectId.startsWith('custom-');
+    if (meta) return { ...meta, noindex: privatePage };
   }
 
   const backendMatch = clean.match(/^\/backend\/([^/]+)/);

@@ -4,14 +4,22 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/utils/cn';
 import { Logo } from '@/components/Layout/Logo';
 import { useAuth, LoginModal, ProfileModal, UserAvatar } from '@/components/Auth';
+import { useIsOwner } from '@/lib/owner';
 import {
   Heart, FileText, MessageSquare, Sparkles, Menu, X, Send, LogIn, LogOut, UserRound,
 } from 'lucide-react';
 
-const navItems = [
+interface NavItem {
+  path: string;
+  label: string;
+  icon?: typeof Sparkles;
+  ownerOnly?: boolean;
+}
+
+const navItems: NavItem[] = [
   { path: '/', label: '首页' },
   { path: '/core', label: '核心考点' },
-  { path: '/mpx', label: 'MPX' },
+  { path: '/mpx', label: 'MPX', ownerOnly: true },
   { path: '/projects', label: '项目复盘' },
   { path: '/ai', label: 'AI资讯', icon: Sparkles },
   { path: '/resume', label: '简历', icon: FileText },
@@ -36,6 +44,8 @@ export function Header() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
+  const isOwner = useIsOwner();
+  const visibleNavItems = navItems.filter((item) => !item.ownerOnly || isOwner);
 
   useEffect(() => {
     if (needsProfileSetup) {
@@ -84,7 +94,7 @@ export function Header() {
           </Link>
 
           <nav className="hidden xl:flex items-center gap-0.5">
-            {navItems.map((item) => {
+            {visibleNavItems.map((item) => {
               const active = isActive(item.path);
               return (
                 <Link
@@ -111,7 +121,7 @@ export function Header() {
           </nav>
 
           <nav className="hidden lg:flex xl:hidden items-center gap-1">
-            {navItems.slice(0, 6).map((item) => {
+            {visibleNavItems.slice(0, 6).map((item) => {
               const active = isActive(item.path);
               return (
                 <Link
@@ -256,7 +266,7 @@ export function Header() {
               </div>
             )}
             <nav className="px-4 py-4 grid grid-cols-3 gap-2.5">
-              {navItems.map((item) => {
+              {visibleNavItems.map((item) => {
                 const active = isActive(item.path);
                 return (
                   <Link

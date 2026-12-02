@@ -3,10 +3,15 @@ import { PageShell, SectionHeader, ChapterCard } from '@/components/ui';
 import { Rocket } from 'lucide-react';
 import { useCardStore } from '@/store';
 import { isRemembered, resolveCardStatus } from '@/utils/cardStatus';
+import { Navigate } from 'react-router-dom';
+import { useIsOwner } from '@/lib/owner';
 
 export function MpxIndex() {
   const cardStatuses = useCardStore((state) => state.cardStatuses);
   const customCards = useCardStore((state) => state.customCards);
+  const isOwner = useIsOwner();
+
+  if (!isOwner) return <Navigate to="/" replace />;
 
   return (
     <PageShell>

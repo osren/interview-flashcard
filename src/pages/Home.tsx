@@ -1,4 +1,5 @@
 import { useCardStore } from '@/store';
+import { useProjectStore } from '@/store/useProjectStore';
 import { CORE_TOTAL_CARD_COUNT, coreChapters, loadAllCoreCards } from '@/data/core';
 import { BACKEND_TOTAL_CARD_COUNT, backendChapters, loadAllBackendCards } from '@/data/backend';
 import { PROJECT_TOTAL_CARD_COUNT, projectChapters, loadAllProjectCards } from '@/data/projects';
@@ -10,9 +11,25 @@ import { Progress, ModuleTile } from '@/components/ui';
 import { StreakCalendar } from '@/components/Streak';
 import { Logo } from '@/components/Layout/Logo';
 import { BookOpen, Rocket, Briefcase, Bot, Sparkles, FileJson, Server } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useIsOwner } from '@/lib/owner';
 
-const modules = [
+interface HomeModule {
+  path: string;
+  icon: ReactNode;
+  title: string;
+  description: string;
+  cardCount?: number;
+  chapters?: number;
+  isCustom?: boolean;
+  isDemo?: boolean;
+  isHandbook?: boolean;
+  handbookCount?: number;
+  groupCount?: number;
+  ownerOnly?: boolean;
+}
+
+const modules: HomeModule[] = [
   {
     path: '/core',
     icon: <BookOpen size={28} strokeWidth={2.5} />,
@@ -36,12 +53,13 @@ const modules = [
     description: '滴滴小程序框架 MPX 语法、架构、工程化',
     cardCount: mpxCards.length,
     chapters: mpxChapters.length,
+    ownerOnly: true,
   },
   {
     path: '/projects',
     icon: <Briefcase size={28} strokeWidth={2.5} />,
     title: '项目针对性复盘',
-    description: 'InterviewFlash + 滴滴实习 + AI 监控降噪 + GResume 项目深度复盘',
+    description: '把你做过的项目整理成架构、难点、取舍与收益的复盘卡片，支持手动新增与导入',
     cardCount: PROJECT_TOTAL_CARD_COUNT,
     chapters: projectChapters.length,
   },
@@ -79,29 +97,39 @@ const features = [
 
 export function Home() {
   const customCards = useCardStore((state) => state.customCards);
+  const customProjects = useProjectStore((state) => state.customProjects);
+  const projectCustomCards = customCards.filter((c) => c.module === 'projects').length;
   const cardStatuses = useCardStore((state) => state.cardStatuses);
   const [loadedCardIds, setLoadedCardIds] = useState<string[]>([]);
   const [isLoadingFull, setIsLoadingFull] = useState(false);
+  const isOwner = useIsOwner();
+
+  const visibleModules = modules.filter((module) => !module.ownerOnly);
 
   // 🚀 优化：延迟加载全量卡片数据
   useEffect(() => {
     let cancelled = false;
-    
+
     // 延迟 1 秒后加载完整数据（用户可能已经跳转到其他页面）
     const timer = setTimeout(() => {
       setIsLoadingFull(true);
-      void Promise.all([loadAllCoreCards(), loadAllProjectCards(), loadAllBackendCards()]).then(([core, projects, backend]) => {
+      void Promise.all([
+        loadAllCoreCards(),
+        ...(isOwner ? [loadAllProjectCards()] : []),
+        loadAllBackendCards(),
+      ]).then(([core, projects, backend]) => {
         if (cancelled) return;
-        setLoadedCardIds([...core, ...projects, ...backend, ...mpxCards].map((c) => c.id));
+        const staticCards = [...core, ...projects, ...backend, ...(isOwner ? mpxCards : [])];
+        setLoadedCardIds(staticCards.map((c) => c.id));
         setIsLoadingFull(false);
       });
     }, 1000);
-    
+
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, []);
+  }, [isOwner]);
 
   const allCardIds = useMemo(
     () => [...loadedCardIds, ...customCards.map((c) => c.id)],
@@ -109,7 +137,11 @@ export function Home() {
   );
 
   const estimatedTotal =
-    CORE_TOTAL_CARD_COUNT + BACKEND_TOTAL_CARD_COUNT + PROJECT_TOTAL_CARD_COUNT + mpxCards.length + customCards.length;
+    CORE_TOTAL_CARD_COUNT +
+    BACKEND_TOTAL_CARD_COUNT +
+    (isOwner ? PROJECT_TOTAL_CARD_COUNT : 0) +
+    (isOwner ? mpxCards.length : 0) +
+    customCards.length;
   
   // 🚀 优化：使用 localStorage 缓存快速计算进度（避免全量遍历）
   const cachedRemembered = useMemo(() => {
@@ -177,7 +209,7 @@ export function Home() {
       <section className="mb-10">
         <h2 className="text-2xl font-extrabold text-[#3c3c3c] mb-5">学习路径</h2>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {modules.map((module, index) => (
+          {visibleModules.map((module, index) => (
             <ModuleTile
               key={module.path}
               to={module.path}
@@ -195,7 +227,9 @@ export function Home() {
                       : '开始学习'
               }
               stats={
-                module.isCustom ? (
+                module.path === '/projects' && !isOwner ? (
+                  <span>{customProjects.length} 个项目 · {projectCustomCards} 张卡片</span>
+                ) : module.isCustom ? (
                   <span>{customCards.length} 张自定义卡片</span>
                 ) : module.isDemo ? (
                   <span>交互式 Demo</span>

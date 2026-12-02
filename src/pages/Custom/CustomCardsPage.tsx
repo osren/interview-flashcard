@@ -9,6 +9,7 @@ import { ChevronLeft, ChevronRight, ArrowLeft, Plus, Edit, Trash2, X, Save } fro
 import { CardStatus, FlashCard, ModuleType } from '@/types';
 import { findFirstUnrememberedIndex } from '@/utils/cardStatus';
 import { LazyMDEditor, LazyMDMarkdown } from '@/components/ui/LazyMDEditor';
+import { useIsOwner } from '@/lib/owner';
 
 interface EditingCard {
   id?: string;
@@ -58,6 +59,8 @@ export function CustomCardsPage() {
   const navigate = useNavigate();
   const { customCards, addCustomCard, updateCustomCard, deleteCustomCard } = useCardStore();
   const cardStatuses = useCardStore((state) => state.cardStatuses);
+  const isOwner = useIsOwner();
+  const visibleModuleOptions = moduleOptions.filter((o) => o.module !== 'projects' || isOwner);
 
   const [isEditing, setIsEditing] = useState(false);
   const [editingCard, setEditingCard] = useState<EditingCard>(defaultCard);
@@ -433,7 +436,7 @@ export function CustomCardsPage() {
                   }}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                 >
-                  {moduleOptions.map((option) => (
+                  {visibleModuleOptions.map((option) => (
                     <option key={option.module} value={option.module}>
                       {option.label}
                     </option>
