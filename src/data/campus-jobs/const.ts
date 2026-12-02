@@ -169,6 +169,15 @@ export const TIER_CONFIG: Record<
   skip: { label: '不建议投递', emoji: '❌', description: '方向不匹配' },
 };
 
+/** 推荐排序权重：数值越小越优先（skip 不进入推荐池）。 */
+export const TIER_RANK: Record<JobTier, number> = {
+  S: 0,
+  A: 1,
+  B: 2,
+  edge: 3,
+  skip: 4,
+};
+
 export const COMPANY_COLORS = [
   { name: '蓝色', value: 'blue' },
   { name: '绿色', value: 'green' },

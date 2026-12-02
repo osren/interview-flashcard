@@ -5,7 +5,7 @@ import type { CampusTab } from '@/types/campus-job';
 import { ProgressTab } from './components/ProgressTab';
 import { CampusJobSyncBadge } from './components/CampusJobSyncBadge';
 import { useCampusJobSyncContext } from '@/hooks/useCampusJobSync';
-import { LayoutDashboard, Briefcase, Loader2, Table2, TrendingUp, Sparkles } from 'lucide-react';
+import { LayoutDashboard, Briefcase, Loader2, Table2, TrendingUp, Sparkles, Compass } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { ensureLocalCampusCatalog } from '@/data/campus-jobs/loadJobs';
 import { shouldMountAgentPanel } from '@/lib/agent/feature';
@@ -20,6 +20,9 @@ const JobsTab = lazy(() =>
 const JobPoolTab = lazy(() =>
   import('./components/JobPoolTab').then((m) => ({ default: m.JobPoolTab }))
 );
+const RecommendTab = lazy(() =>
+  import('./components/RecommendTab').then((m) => ({ default: m.RecommendTab }))
+);
 // Agent 面板按需加载：开关关闭时不会进主包，也不会发起任何 LLM 请求
 const AgentPanel = lazy(() =>
   import('@/components/AI/AgentPanel').then((m) => ({ default: m.AgentPanel }))
@@ -29,6 +32,7 @@ const TABS: { id: CampusTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'progress', label: '\u6c42\u804c\u8fdb\u5ea6', icon: TrendingUp },
   { id: 'dashboard', label: '\u6295\u9012\u770b\u677f', icon: LayoutDashboard },
   { id: 'jobs', label: '\u79cb\u62db\u804c\u4f4d', icon: Briefcase },
+  { id: 'recommend', label: '推荐速投', icon: Compass },
   { id: 'job-pool', label: '\u79cb\u62db\u5c97\u4f4d\u6c60', icon: Table2 },
 ];
 
@@ -132,6 +136,13 @@ export function CampusIndex() {
           <div className={cn(activeTab !== 'jobs' && 'hidden')}>
             <Suspense fallback={<PageLoadingSkeleton />}>
               <JobsTab jobs={jobs} />
+            </Suspense>
+          </div>
+        )}
+        {visitedTabs.has('recommend') && (
+          <div className={cn(activeTab !== 'recommend' && 'hidden')}>
+            <Suspense fallback={<PageLoadingSkeleton />}>
+              <RecommendTab />
             </Suspense>
           </div>
         )}
