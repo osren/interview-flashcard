@@ -127,14 +127,18 @@ export function ImportExportModal({
 
   return (
     <>
-      {/* 切换按钮 - 固定在左侧中间 */}
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="fixed left-4 lg:left-[calc(var(--if-sidebar-width)+1rem)] top-1/2 -translate-y-1/2 z-30 w-12 h-12 bg-white shadow-lg border border-gray-200 rounded-full flex items-center justify-center hover:bg-gray-50 transition-[left,background-color] duration-200"
-        title="导入/导出"
-      >
-        <FileText size={20} className="text-gray-600" />
-      </button>
+      {/* 触发按钮 - 页面内静态排列，不做悬浮定位 */}
+      <div className="flex items-center gap-2 px-3 py-3 sm:px-5">
+        <button
+          type="button"
+          onClick={() => setIsOpen(!isOpen)}
+          className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-sm font-extrabold text-gray-600 shadow-sm transition-colors hover:border-gray-300 hover:bg-gray-50"
+          title="导入/导出"
+        >
+          <FileText size={16} />
+          <span>导入/导出</span>
+        </button>
+      </div>
 
       {/* 侧边栏 */}
       <AnimatePresence>
