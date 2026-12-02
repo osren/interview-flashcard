@@ -26,6 +26,7 @@ import {
 import { cn } from '@/utils/cn';
 import { Logo } from '@/components/Layout/Logo';
 import { FloatingPomodoro, PomodoroCount } from '@/components/Pomodoro';
+import { BackToTop } from './BackToTop';
 import { useAuth, LoginModal, ProfileModal, UserAvatar } from '@/components/Auth';
 
 interface NavItem {
@@ -268,6 +269,7 @@ export function AppShell({ children }: AppShellProps) {
   return (
     <div className="min-h-screen app-bg flex">
       {!isLanding && <FloatingPomodoro />}
+      {!isLanding && <BackToTop />}
       {/* Desktop sidebar */}
       {!isLanding && (
       <aside
