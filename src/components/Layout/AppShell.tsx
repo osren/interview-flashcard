@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { Logo } from '@/components/Layout/Logo';
-import { FloatingPomodoro, PomodoroCount } from '@/components/Pomodoro';
+import { SidebarPomodoro } from '@/components/Pomodoro';
 import { BackToTop } from './BackToTop';
 import { useAuth, LoginModal, ProfileModal, UserAvatar } from '@/components/Auth';
 
@@ -171,6 +171,7 @@ export function AppShell({ children }: AppShellProps) {
 
   const renderSidebarFooter = (compact: boolean) => (
     <div className="mt-auto flex-shrink-0 border-t-2 border-[#e5e5e5] bg-white">
+      <SidebarPomodoro compact={compact} />
       <div className={cn('p-3', compact && 'px-2')}>
         {loading ? (
           <div
@@ -244,8 +245,6 @@ export function AppShell({ children }: AppShellProps) {
           </button>
         )}
       </div>
-
-      <PomodoroCount compact={compact} />
     </div>
   );
 
@@ -268,7 +267,6 @@ export function AppShell({ children }: AppShellProps) {
 
   return (
     <div className="min-h-screen app-bg flex">
-      {!isLanding && <FloatingPomodoro />}
       {!isLanding && <BackToTop />}
       {/* Desktop sidebar */}
       {!isLanding && (
