@@ -50,6 +50,7 @@ export function CampusIndex() {
   const catalogJobs = useCampusJobStore((state) => state.catalogJobs);
   const hiddenJobIds = useCampusJobStore((state) => state.hiddenJobIds);
   const catalogSource = useCampusJobStore((state) => state.catalogSource);
+  const newJobIds = useCampusJobStore((state) => state.newJobIds);
   const setCatalogJobs = useCampusJobStore((state) => state.setCatalogJobs);
   const getAllJobs = useCampusJobStore((state) => state.getAllJobs);
   const jobs = useMemo(
@@ -60,6 +61,20 @@ export function CampusIndex() {
   useEffect(() => {
     sync.ensureCatalogLoaded();
   }, [sync.ensureCatalogLoaded]);
+
+  // 页面重新回到前台时重拉目录，便于发现后续新增岗位
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        sync.refreshCatalog();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [sync.refreshCatalog]);
+
+  const newCount = newJobIds.length;
+  const badgeTabs = new Set<CampusTab>(['jobs', 'recommend', 'job-pool']);
 
   useEffect(() => {
     let cancelled = false;
@@ -121,6 +136,11 @@ export function CampusIndex() {
             >
               <Icon size={18} className="shrink-0" />
               <span className="whitespace-nowrap">{label}</span>
+              {newCount > 0 && badgeTabs.has(id) && (
+                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FF4B4B] px-1 text-[10px] font-bold text-white">
+                  {newCount > 99 ? '99+' : newCount}
+                </span>
+              )}
             </button>
           ))}
         </nav>

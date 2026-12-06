@@ -26,6 +26,8 @@ interface CampusJobSyncContextValue {
   isConfigured: boolean;
   /** Fetch remote catalog on demand (campus / resume optimize). Idempotent. */
   ensureCatalogLoaded: () => void;
+  /** Re-fetch remote catalog, discarding the one-time guard; used to surface later additions. */
+  refreshCatalog: () => void;
 }
 
 const CampusJobSyncContext = createContext<CampusJobSyncContextValue | null>(null);
@@ -68,10 +70,8 @@ function useCampusJobSync(): CampusJobSyncContextValue {
     });
   }, []);
 
-  const ensureCatalogLoaded = useCallback(() => {
-    if (!isSupabaseConfigured || catalogFetchStartedRef.current) {
-      return;
-    }
+  const loadCatalog = useCallback(() => {
+    if (!isSupabaseConfigured) return;
     catalogFetchStartedRef.current = true;
     useCampusJobStore.getState().setCatalogLoading(true);
 
@@ -88,6 +88,16 @@ function useCampusJobSync(): CampusJobSyncContextValue {
         catalogFetchStartedRef.current = false;
       });
   }, []);
+
+  const ensureCatalogLoaded = useCallback(() => {
+    if (catalogFetchStartedRef.current) return;
+    loadCatalog();
+  }, [loadCatalog]);
+
+  const refreshCatalog = useCallback(() => {
+    catalogFetchStartedRef.current = false;
+    loadCatalog();
+  }, [loadCatalog]);
 
   const pullAndMerge = useCallback(async (userId: string) => {
     const generation = syncGenerationRef.current + 1;
@@ -231,5 +241,6 @@ function useCampusJobSync(): CampusJobSyncContextValue {
     isLoggedIn: Boolean(user),
     isConfigured: configured,
     ensureCatalogLoaded,
+    refreshCatalog,
   };
 }

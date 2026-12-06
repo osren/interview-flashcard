@@ -36,6 +36,9 @@ export function RecommendTab() {
   const setJobStatus = useCampusJobStore((s) => s.setJobStatus);
   // 订阅进度数据本身：进度变更时触发重渲染，刷新已投态与推荐池
   const jobProgress = useCampusJobStore((s) => s.jobProgress);
+  const newJobIds = useCampusJobStore((s) => s.newJobIds);
+  const getNewJobs = useCampusJobStore((s) => s.getNewJobs);
+  const markNewJobsSeen = useCampusJobStore((s) => s.markNewJobsSeen);
 
   // 推荐池：排除「不建议投递(skip)」与已有投递/终止记录的岗位
   const recommendable = useMemo(() => {
@@ -73,6 +76,8 @@ export function RecommendTab() {
       setBatchIds(draw(excludeIds));
     }
   }, [recommendable, batchIds, draw, excludeIds]);
+
+  const newJobs = useMemo(() => getNewJobs(), [getNewJobs, newJobIds]);
 
   const refresh = () => {
     const next = draw(new Set(batchIds));
@@ -126,6 +131,48 @@ export function RecommendTab() {
           </button>
         </div>
       </div>
+
+      {newJobs.length > 0 && (
+        <div className="rounded-2xl border-2 border-[#1CB0F6]/30 bg-[#eef6ff] p-4 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <Sparkles size={16} className="text-[#1CB0F6] shrink-0" />
+              <p className="font-extrabold text-sm text-ink-primary">
+                今日新增 {newJobs.length} 个岗位
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={markNewJobsSeen}
+              className="text-xs font-bold text-[#1CB0F6] hover:underline flex-shrink-0"
+            >
+              标记已读
+            </button>
+          </div>
+          <ul className="space-y-1.5">
+            {newJobs.slice(0, 3).map((job) => {
+              const url = job.details.job_url?.trim() || null;
+              const line = `${job.basic.company} · ${job.basic.position}`;
+              return (
+                <li key={job.id}>
+                  {url ? (
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-bold text-[#1CB0F6] hover:underline"
+                    >
+                      {line}
+                    </a>
+                  ) : (
+                    <span className="text-xs text-ink-secondary">{line}</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
 
       {batchJobs.length === 0 ? (
         <div className="surface-card rounded-2xl p-10 text-center">

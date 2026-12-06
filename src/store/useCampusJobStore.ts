@@ -36,6 +36,10 @@ interface CampusJobState {
   hiddenJobIds: string[];
   jobProgress: Record<string, JobProgress>;
   lastSelectedJobId: string | null;
+  /** 已建立基线的目录岗位 id；首次加载只建基线、不提醒 */
+  knownJobIds: string[];
+  /** 本次尚未查看的新增目录岗位 id */
+  newJobIds: string[];
 
   getAllJobs: () => CampusJobData[];
   getJobById: (jobId: string) => CampusJobData | undefined;
@@ -61,6 +65,8 @@ interface CampusJobState {
   setLastSelectedJobId: (jobId: string | null) => void;
   setCatalogJobs: (jobs: CampusJobData[], source: 'local' | 'remote') => void;
   setCatalogLoading: (loading: boolean) => void;
+  markNewJobsSeen: () => void;
+  getNewJobs: () => CampusJobData[];
   getSyncPayload: () => CampusJobSyncPayload;
   importSyncedState: (payload: CampusJobSyncPayload) => void;
 }
@@ -182,6 +188,8 @@ export const useCampusJobStore = create<CampusJobState>()(
       hiddenJobIds: [],
       jobProgress: {},
       lastSelectedJobId: null,
+      knownJobIds: [],
+      newJobIds: [],
 
       getAllJobs: () =>
         getVisibleJobs(get().catalogJobs, get().customJobs, get().hiddenJobIds),
@@ -472,10 +480,42 @@ export const useCampusJobStore = create<CampusJobState>()(
 
       setCatalogJobs: (jobs, source) => {
         if (jobs.length === 0) return;
-        set({ catalogJobs: jobs, catalogSource: source, catalogLoading: false });
+        const state = get();
+        const currentIds = jobs.map((j) => j.id);
+        const known = new Set(state.knownJobIds);
+
+        let nextKnown: string[];
+        let nextNew: string[];
+
+        if (known.size === 0) {
+          // 首次建立基线：已有岗位不计入新增，避免升级后批量红点
+          nextKnown = currentIds;
+          nextNew = [];
+        } else {
+          const freshIds = currentIds.filter((id) => !known.has(id));
+          nextNew = [...new Set([...state.newJobIds, ...freshIds])].filter((id) =>
+            currentIds.includes(id)
+          );
+          nextKnown = [...new Set([...state.knownJobIds, ...currentIds])];
+        }
+
+        set({
+          catalogJobs: jobs,
+          catalogSource: source,
+          catalogLoading: false,
+          knownJobIds: nextKnown,
+          newJobIds: nextNew,
+        });
       },
 
       setCatalogLoading: (loading) => set({ catalogLoading: loading }),
+
+      markNewJobsSeen: () => set({ newJobIds: [] }),
+
+      getNewJobs: () =>
+        get()
+          .newJobIds.map((id) => get().getJobById(id))
+          .filter((j): j is CampusJobData => Boolean(j)),
 
       getSyncPayload: () => {
         const state = get();
@@ -512,18 +552,22 @@ export const useCampusJobStore = create<CampusJobState>()(
     }),
     {
       name: 'campus-job-storage',
-      version: 5,
+      version: 6,
       partialize: (state) => ({
         customCompanies: state.customCompanies,
         customJobs: state.customJobs,
         hiddenJobIds: state.hiddenJobIds,
         jobProgress: state.jobProgress,
         lastSelectedJobId: state.lastSelectedJobId,
+        knownJobIds: state.knownJobIds,
+        newJobIds: state.newJobIds,
       }),
       migrate: (persisted, fromVersion) => {
         const state = persisted as {
           jobProgress?: Record<string, JobProgress>;
           hiddenJobIds?: string[];
+          knownJobIds?: string[];
+          newJobIds?: string[];
         };
         if (state?.jobProgress) {
           for (const key of Object.keys(state.jobProgress)) {
@@ -532,6 +576,12 @@ export const useCampusJobStore = create<CampusJobState>()(
         }
         if (!state.hiddenJobIds) {
           state.hiddenJobIds = [];
+        }
+        if (!Array.isArray(state.knownJobIds)) {
+          state.knownJobIds = [];
+        }
+        if (!Array.isArray(state.newJobIds)) {
+          state.newJobIds = [];
         }
         void fromVersion;
         return persisted as CampusJobState;
