@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useInterviewStore, COMPANY_COLOR_OPTIONS } from '@/store/useInterviewStore';
 import { InterviewStatus } from '@/types/interview';
-import { Plus, ChevronDown, ChevronRight, X, Check, Clock, Calendar, Pencil, Trash2, MessageSquare, Cloud, CloudOff, Loader2, Sparkles } from 'lucide-react';
+import { Plus, ChevronDown, ChevronRight, X, Check, Clock, Calendar, Pencil, Trash2, MessageSquare, Cloud, CloudOff, Loader2, Sparkles, Share2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { PageShell, SectionHeader, Button } from '@/components/ui';
@@ -271,6 +271,10 @@ export function InterviewIndex() {
         <Button onClick={() => setIsAddingCompany(true)} variant="outline" className="gap-2">
           <Plus size={16} />
           新增公司
+        </Button>
+        <Button onClick={() => navigate('/interviews')} variant="outline" className="gap-2">
+          <Share2 size={16} />
+          共享面经
         </Button>
       </div>
 

@@ -64,6 +64,10 @@ const PUBLIC_ROUTES: Record<string, { title: string; description: string }> = {
     title: 'LLM 手册',
     description: 'RAG、Agent、主流框架与 AI 工程化入门及实战项目资料。',
   },
+  '/interviews': {
+    title: '共享面经',
+    description: '浏览其他求职者公开的真实面经：按公司、岗位与关键词筛选，查看完整面试问题与复盘笔记，可一键复制到自己的面经库。',
+  },
 };
 
 interface ChapterLike {
@@ -142,6 +146,15 @@ export function resolveSeo(pathname: string): SeoMeta {
   if (mpxMatch) {
     const meta = resolveChapterMeta(MPX_CHAPTERS, mpxMatch[1]);
     if (meta) return { ...meta, noindex: false };
+  }
+
+  // 共享面经详情：标题与摘要依赖数据库内容，先给可收录的通用 meta，页面拿到数据后再覆盖
+  if (/^\/interviews\/[^/]+$/.test(clean)) {
+    return {
+      title: withSuffix('共享面经'),
+      description: '求职者公开分享的真实面试复盘：面试问题、回答要点与总结。',
+      noindex: false,
+    };
   }
 
   const fixed = PUBLIC_ROUTES[clean];

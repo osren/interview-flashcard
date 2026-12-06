@@ -43,6 +43,8 @@ const CustomCardsPage = lazyPage(() => import('@/pages/Custom'), 'CustomCardsPag
 const ResumePage = lazyPage(() => import('@/pages/Resume/ResumePage'), 'ResumePage');
 const InterviewIndex = lazyPage(() => import('@/pages/Interview'), 'InterviewIndex');
 const InterviewDetail = lazyPage(() => import('@/pages/Interview'), 'InterviewDetail');
+const SharedInterviewIndex = lazyPage(() => import('@/pages/SharedInterviews'), 'SharedInterviewIndex');
+const SharedInterviewDetail = lazyPage(() => import('@/pages/SharedInterviews'), 'SharedInterviewDetail');
 const AIIndex = lazyPage(() => import('@/pages/AI'), 'AIIndex');
 const AIDetail = lazyPage(() => import('@/pages/AI'), 'AIDetail');
 const GithubTrending = lazyPage(() => import('@/pages/AI/GithubTrending'), 'GithubTrending');
@@ -201,6 +203,24 @@ function App() {
                 element={
                   <LazyRoute>
                     <InterviewDetail />
+                  </LazyRoute>
+                }
+              />
+
+              {/* 共享面经是公开只读内容，数据来自 shared_interviews，不依赖个人 store */}
+              <Route
+                path="/interviews"
+                element={
+                  <LazyRoute>
+                    <SharedInterviewIndex />
+                  </LazyRoute>
+                }
+              />
+              <Route
+                path="/interviews/:shareId"
+                element={
+                  <LazyRoute>
+                    <SharedInterviewDetail />
                   </LazyRoute>
                 }
               />

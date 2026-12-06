@@ -17,6 +17,7 @@ import {
   PlusCircle,
   Send,
   Save,
+  Share2,
   Sparkles,
   Star,
   Target,
@@ -35,6 +36,7 @@ import { streamLlm, type ChatMessage } from '@/lib/llm/call';
 import { createInterviewStarterMarkdown, questionsToInterviewMarkdown } from '@/utils/interviewMarkdown';
 import { downloadMd, readFileAsText } from '@/utils/md';
 import { InterviewAppendDialog } from './InterviewAppendDialog';
+import { InterviewShareDialog } from './InterviewShareDialog';
 
 interface OutlineItem {
   id: string;
@@ -296,6 +298,7 @@ export function InterviewDetail() {
   const [sessionName, setSessionName] = useState(session?.name ?? '');
   const [fileError, setFileError] = useState('');
   const [appendOpen, setAppendOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   const collectOutline = useCallback(() => {
     const container = documentContentRef.current;
@@ -492,6 +495,14 @@ export function InterviewDetail() {
                 <Download size={16} />
                 <span className="hidden sm:inline">导出</span>
               </button>
+              <button
+                onClick={() => setShareOpen(true)}
+                className="inline-flex h-10 items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 text-sm font-semibold text-stone-600 transition hover:border-[#d8bd97] hover:text-[#98602a]"
+                title="把这场面经发布成公开共享内容"
+              >
+                <Share2 size={16} />
+                <span className="hidden sm:inline">分享</span>
+              </button>
               {isEditing ? (
                 <>
                   <button
@@ -578,6 +589,16 @@ export function InterviewDetail() {
               onApply={handleAppendApply}
             />
           )}
+
+          <InterviewShareDialog
+            open={shareOpen}
+            onClose={() => setShareOpen(false)}
+            company={company}
+            department={department}
+            session={session}
+            markdown={markdown}
+            isDirty={isDirty}
+          />
 
           {isEditing ? (
             <div className="overflow-clip rounded-2xl border border-stone-200 bg-white shadow-[0_16px_50px_-36px_rgba(41,37,36,0.4)]" data-color-mode="light">
