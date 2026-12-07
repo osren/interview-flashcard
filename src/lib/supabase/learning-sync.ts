@@ -1,9 +1,11 @@
 import type { CardStatus, DistractorNote, FlashCard, ModuleType, QuizAttempt, QuizItem, QuizMastery } from '@/types';
 import type { CheckInDateKey } from '@/types/streak';
+import { AUTO_SOURCES, clampTaskTarget, type PlannerAutoSource, type PlannerTask } from '@/lib/planner/week';
 import { mergeCheckInDates } from '@/utils/streak';
 import { migrateCardStatusRecord, normalizeCardStatus } from '@/utils/cardStatus';
 import { useCardStore, type HiddenCardEntry } from '@/store/useCardStore';
 import { MAX_STORED_ATTEMPTS, useQuizStore } from '@/store/useQuizStore';
+import { usePlannerStore } from '@/store/usePlannerStore';
 import { useStreakStore } from '@/store/useStreakStore';
 import { supabase } from '@/lib/supabase/client';
 
@@ -22,6 +24,10 @@ export interface LearningSyncPayload {
   quizAttempts: QuizAttempt[];
   /** 每题掌握度与下次到期时间，按 lastAt 取较新的一条 */
   quizMastery: Record<string, QuizMastery>;
+  /** 本周计划（手动计划与自动统计任务），按 id 取 updatedAt 较新的一条 */
+  plannerTasks: PlannerTask[];
+  /** 计划删除台账，多端合并时压住已删任务 */
+  plannerTaskDeletions: Record<string, number>;
 }
 
 interface LearningSyncRow {
@@ -41,6 +47,8 @@ const EMPTY_PAYLOAD: LearningSyncPayload = {
   quizItems: {},
   quizAttempts: [],
   quizMastery: {},
+  plannerTasks: [],
+  plannerTaskDeletions: {},
 };
 
 const STATUS_PRIORITY: Record<CardStatus, number> = {
@@ -267,6 +275,97 @@ function mergeQuizMastery(
   return merged;
 }
 
+const AUTO_SOURCE_SET = new Set<string>(AUTO_SOURCES);
+
+function normalizePlannerTask(raw: unknown): PlannerTask | null {
+  if (!isRecord(raw)) return null;
+
+  const id = typeof raw.id === 'string' ? raw.id : '';
+  const weekStart = typeof raw.weekStart === 'string' ? raw.weekStart : '';
+  const dateKey = typeof raw.dateKey === 'string' ? raw.dateKey : '';
+  const title = typeof raw.title === 'string' ? raw.title.trim() : '';
+  if (!id || !weekStart || !dateKey || !title) return null;
+
+  const target = clampTaskTarget(typeof raw.target === 'number' ? raw.target : 1);
+  const manualDone = Math.min(
+    target,
+    Math.max(0, typeof raw.manualDone === 'number' ? raw.manualDone : 0)
+  );
+  const autoSource =
+    typeof raw.autoSource === 'string' && AUTO_SOURCE_SET.has(raw.autoSource)
+      ? (raw.autoSource as PlannerAutoSource)
+      : null;
+  const createdAt = typeof raw.createdAt === 'number' ? raw.createdAt : 0;
+  const updatedAt = typeof raw.updatedAt === 'number' ? raw.updatedAt : createdAt;
+  const unit = typeof raw.unit === 'string' && raw.unit.trim() ? raw.unit.trim() : '项';
+
+  return {
+    id,
+    weekStart,
+    dateKey,
+    title,
+    target,
+    unit,
+    manualDone,
+    checked: raw.checked === true,
+    autoSource,
+    createdAt,
+    updatedAt,
+  };
+}
+
+function normalizePlannerTasks(raw: unknown): PlannerTask[] {
+  if (!Array.isArray(raw)) return [];
+  const tasks: PlannerTask[] = [];
+  for (const entry of raw) {
+    const task = normalizePlannerTask(entry);
+    // 同一 id 只留一次，避免脏数据把同一个任务算两遍
+    if (task && !tasks.some((item) => item.id === task.id)) tasks.push(task);
+  }
+  return tasks;
+}
+
+function normalizePlannerTaskDeletions(raw: unknown): Record<string, number> {
+  if (!isRecord(raw)) return {};
+  return Object.fromEntries(
+    Object.entries(raw).filter(([, value]) => typeof value === 'number')
+  ) as Record<string, number>;
+}
+
+function plannerTaskTimestamp(task: PlannerTask): number {
+  return task.updatedAt ?? task.createdAt ?? 0;
+}
+
+function mergePlannerTaskDeletions(
+  local: Record<string, number>,
+  remote: Record<string, number>
+): Record<string, number> {
+  const merged = { ...remote };
+  for (const [id, at] of Object.entries(local)) {
+    merged[id] = Math.max(at, merged[id] ?? 0);
+  }
+  return merged;
+}
+
+function mergePlannerTasks(
+  local: PlannerTask[],
+  remote: PlannerTask[],
+  deletions: Record<string, number>
+): PlannerTask[] {
+  const byId = new Map<string, PlannerTask>();
+  for (const task of remote) byId.set(task.id, task);
+
+  for (const task of local) {
+    const other = byId.get(task.id);
+    // 计划可改可删，不能简单并集，只能按 updatedAt 取新
+    if (!other || plannerTaskTimestamp(task) >= plannerTaskTimestamp(other)) {
+      byId.set(task.id, task);
+    }
+  }
+
+  return [...byId.values()].filter((task) => !(task.id in deletions));
+}
+
 /**
  * 校验云端拿到的 payload。
  * 结构不完整的字段一律降级为空，不让脏数据污染本地 store。
@@ -299,6 +398,8 @@ export function normalizePayload(raw: unknown): LearningSyncPayload {
     quizItems: normalizeQuizItems(raw.quizItems),
     quizAttempts: normalizeQuizAttempts(raw.quizAttempts),
     quizMastery: normalizeQuizMastery(raw.quizMastery),
+    plannerTasks: normalizePlannerTasks(raw.plannerTasks),
+    plannerTaskDeletions: normalizePlannerTaskDeletions(raw.plannerTaskDeletions),
   };
 }
 
@@ -322,6 +423,10 @@ export function mergeLearningPayload(
 
   const hiddenCards = mergeHiddenCards(local.hiddenCards, remote.hiddenCards);
   const deleted = hiddenIdSet(hiddenCards);
+  const plannerTaskDeletions = mergePlannerTaskDeletions(
+    local.plannerTaskDeletions,
+    remote.plannerTaskDeletions
+  );
 
   return {
     cardStatuses,
@@ -339,6 +444,12 @@ export function mergeLearningPayload(
     quizItems: mergeQuizItems(local.quizItems, remote.quizItems),
     quizAttempts: mergeQuizAttempts(local.quizAttempts, remote.quizAttempts),
     quizMastery: mergeQuizMastery(local.quizMastery, remote.quizMastery),
+    plannerTasks: mergePlannerTasks(
+      local.plannerTasks,
+      remote.plannerTasks,
+      plannerTaskDeletions
+    ),
+    plannerTaskDeletions,
   };
 }
 
@@ -407,6 +518,7 @@ export function buildLearningSyncPayload(): LearningSyncPayload {
   const cardState = useCardStore.getState();
   const streakState = useStreakStore.getState();
   const quizState = useQuizStore.getState();
+  const plannerState = usePlannerStore.getState();
 
   return {
     cardStatuses: cardState.cardStatuses,
@@ -419,6 +531,8 @@ export function buildLearningSyncPayload(): LearningSyncPayload {
     quizItems: quizState.items,
     quizAttempts: quizState.attempts,
     quizMastery: quizState.mastery,
+    plannerTasks: plannerState.tasks,
+    plannerTaskDeletions: plannerState.deletedTaskIds ?? {},
   };
 }
 
@@ -436,5 +550,9 @@ export function applyLearningSyncPayload(payload: LearningSyncPayload): void {
     items: payload.quizItems,
     attempts: payload.quizAttempts,
     mastery: payload.quizMastery,
+  });
+  usePlannerStore.getState().importSyncedState({
+    tasks: payload.plannerTasks,
+    deletedTaskIds: payload.plannerTaskDeletions,
   });
 }

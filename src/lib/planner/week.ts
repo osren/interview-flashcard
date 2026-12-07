@@ -27,6 +27,8 @@ export interface PlannerTask {
   /** 自动完成来源，null 为纯手动 */
   autoSource: PlannerAutoSource | null;
   createdAt: number;
+  /** 最近一次修改时间，多端合并按它取新；老数据没有则退回 createdAt */
+  updatedAt?: number;
 }
 
 export interface PlannerTaskRow {

@@ -11,6 +11,7 @@ import {
   saveLearningSync,
 } from '@/lib/supabase/learning-sync';
 import { useCardStore } from '@/store/useCardStore';
+import { usePlannerStore } from '@/store/usePlannerStore';
 import { useQuizStore } from '@/store/useQuizStore';
 import { useStreakStore } from '@/store/useStreakStore';
 
@@ -29,6 +30,7 @@ const LEARNING_ROUTE_PREFIXES = [
   '/ai',
   '/interview',
   '/llm-handbook',
+  '/planner',
 ];
 
 function isLearningRoute(pathname: string): boolean {
@@ -71,7 +73,8 @@ function useStoresHydrated(): boolean {
     () =>
       useCardStore.persist.hasHydrated() &&
       useStreakStore.persist.hasHydrated() &&
-      useQuizStore.persist.hasHydrated()
+      useQuizStore.persist.hasHydrated() &&
+      usePlannerStore.persist.hasHydrated()
   );
 
   useEffect(() => {
@@ -80,9 +83,10 @@ function useStoresHydrated(): boolean {
     let cardReady = useCardStore.persist.hasHydrated();
     let streakReady = useStreakStore.persist.hasHydrated();
     let quizReady = useQuizStore.persist.hasHydrated();
+    let plannerReady = usePlannerStore.persist.hasHydrated();
 
     const check = () => {
-      if (cardReady && streakReady && quizReady) setHydrated(true);
+      if (cardReady && streakReady && quizReady && plannerReady) setHydrated(true);
     };
 
     const unsubCard = cardReady
@@ -108,10 +112,18 @@ function useStoresHydrated(): boolean {
 
     check();
 
+    const unsubPlanner = plannerReady
+      ? undefined
+      : usePlannerStore.persist.onFinishHydration(() => {
+          plannerReady = true;
+          check();
+        });
+
     return () => {
       unsubCard?.();
       unsubStreak?.();
       unsubQuiz?.();
+      unsubPlanner?.();
     };
   }, [hydrated]);
 
@@ -275,10 +287,18 @@ function useLearningSync(enabled: boolean): LearningSyncContextValue {
       }
     });
 
+    const unsubPlanner = usePlannerStore.subscribe((state, prevState) => {
+      if (applyingRemoteRef.current) return;
+      if (state.tasks !== prevState.tasks || state.deletedTaskIds !== prevState.deletedTaskIds) {
+        schedulePush(user.id);
+      }
+    });
+
     return () => {
       unsubCard();
       unsubStreak();
       unsubQuiz();
+      unsubPlanner();
       if (pushTimerRef.current) {
         clearTimeout(pushTimerRef.current);
         pushTimerRef.current = null;

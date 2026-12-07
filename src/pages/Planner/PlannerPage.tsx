@@ -4,6 +4,7 @@ import {
   Check,
   CheckCircle2,
   Flame,
+  Pencil,
   Plus,
   Sparkles,
   X,
@@ -58,14 +59,94 @@ function TaskRow({
   onToggle,
   onBump,
   onRemove,
+  onUpdate,
 }: {
   row: PlannerTaskRow;
   onToggle: () => void;
   onBump: (delta: number) => void;
   onRemove: () => void;
+  onUpdate: (patch: { title: string; target: number; unit: string }) => void;
 }) {
   const { task, done, autoPart, complete } = row;
   const counted = task.target > 1;
+
+  const [editing, setEditing] = useState(false);
+  const [draftTitle, setDraftTitle] = useState(task.title);
+  const [draftTarget, setDraftTarget] = useState(String(task.target));
+  const [draftUnit, setDraftUnit] = useState(task.unit);
+
+  const startEdit = () => {
+    setDraftTitle(task.title);
+    setDraftTarget(String(task.target));
+    setDraftUnit(task.unit);
+    setEditing(true);
+  };
+
+  const save = () => {
+    const trimmed = draftTitle.trim();
+    if (!trimmed) return;
+    const parsed = Number.parseFloat(draftTarget);
+    onUpdate({
+      title: trimmed,
+      target: Number.isFinite(parsed) ? parsed : 1,
+      unit: draftUnit.trim() || '项',
+    });
+    setEditing(false);
+  };
+
+  if (editing) {
+    return (
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-[#58CC02] bg-[#f7fdf3] px-3 py-2">
+        <input
+          autoFocus
+          value={draftTitle}
+          onChange={(event) => setDraftTitle(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') save();
+            if (event.key === 'Escape') setEditing(false);
+          }}
+          aria-label="计划内容"
+          className="min-w-0 flex-1 basis-full bg-transparent text-[15px] font-bold text-[#3c3c3c] outline-none sm:basis-0"
+        />
+        <input
+          value={draftTarget}
+          onChange={(event) => setDraftTarget(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') save();
+            if (event.key === 'Escape') setEditing(false);
+          }}
+          inputMode="numeric"
+          aria-label="计划量"
+          className="w-12 rounded-lg border-2 border-[#e3f0d6] bg-white px-2 py-1 text-center text-[14px] font-bold text-[#3c3c3c] outline-none focus:border-[#58CC02]"
+        />
+        <input
+          value={draftUnit}
+          onChange={(event) => setDraftUnit(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') save();
+            if (event.key === 'Escape') setEditing(false);
+          }}
+          maxLength={2}
+          aria-label="单位"
+          className="w-11 rounded-lg border-2 border-[#e3f0d6] bg-white px-2 py-1 text-center text-[14px] font-bold text-[#3c3c3c] outline-none focus:border-[#58CC02]"
+        />
+        <button
+          type="button"
+          onClick={save}
+          className="rounded-lg bg-[#58CC02] px-3 py-1.5 text-[13px] font-extrabold text-white"
+        >
+          保存
+        </button>
+        <button
+          type="button"
+          onClick={() => setEditing(false)}
+          className="text-[13px] font-bold text-[#afafaf]"
+        >
+          取消
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -126,6 +207,15 @@ function TaskRow({
 
       <button
         type="button"
+        onClick={startEdit}
+        aria-label="修改任务"
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#dddddd] transition-colors hover:bg-[#f2f8ff] hover:text-[#1CB0F6]"
+      >
+        <Pencil size={13} strokeWidth={3} />
+      </button>
+
+      <button
+        type="button"
         onClick={onRemove}
         aria-label="删除任务"
         className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#dddddd] transition-colors hover:bg-[#fff1f0] hover:text-[#FF4B4B]"
@@ -141,12 +231,14 @@ function DaySection({
   onToggle,
   onBump,
   onRemove,
+  onUpdate,
   onAdd,
 }: {
   day: DayPlanView;
   onToggle: (id: string) => void;
   onBump: (id: string, delta: number) => void;
   onRemove: (id: string) => void;
+  onUpdate: (id: string, patch: { title: string; target: number; unit: string }) => void;
   onAdd: (title: string, target: number, unit: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -206,6 +298,7 @@ function DaySection({
             onToggle={() => onToggle(row.task.id)}
             onBump={(delta) => onBump(row.task.id, delta)}
             onRemove={() => onRemove(row.task.id)}
+            onUpdate={(patch) => onUpdate(row.task.id, patch)}
           />
         ))}
 
@@ -268,6 +361,7 @@ export function PlannerPage() {
   const toggleTask = usePlannerStore((state) => state.toggleTask);
   const bumpTask = usePlannerStore((state) => state.bumpTask);
   const removeTask = usePlannerStore((state) => state.removeTask);
+  const updateTask = usePlannerStore((state) => state.updateTask);
 
   const now = useMemo(() => new Date(), []);
   const weekStart = currentWeekStartKey(now);
@@ -535,6 +629,7 @@ export function PlannerPage() {
             onToggle={toggleTask}
             onBump={bumpTask}
             onRemove={removeTask}
+            onUpdate={updateTask}
             onAdd={(title, target, unit) =>
               addTask({ weekStart, dateKey: day.dateKey, title, target, unit })
             }

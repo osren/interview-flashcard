@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { FlashCard, QuizAttempt, QuizItem, QuizMastery } from '@/types';
+import type { PlannerTask } from '@/lib/planner/week';
 import type { LearningSyncPayload } from '../learning-sync';
 
 vi.mock('@/lib/supabase/client', () => ({
@@ -18,6 +19,10 @@ vi.mock('@/store/useStreakStore', () => ({
 vi.mock('@/store/useQuizStore', () => ({
   MAX_STORED_ATTEMPTS: 200,
   useQuizStore: { getState: () => ({ items: {}, attempts: [], mastery: {} }) },
+}));
+
+vi.mock('@/store/usePlannerStore', () => ({
+  usePlannerStore: { getState: () => ({ tasks: [], deletedTaskIds: {} }) },
 }));
 
 import { mergeLearningPayload, normalizePayload } from '../learning-sync';
@@ -44,6 +49,8 @@ const payload = (overrides: Partial<LearningSyncPayload> = {}): LearningSyncPayl
   quizItems: {},
   quizAttempts: [],
   quizMastery: {},
+  plannerTasks: [],
+  plannerTaskDeletions: {},
   ...overrides,
 });
 
@@ -178,5 +185,76 @@ describe('mergeLearningPayload', () => {
     const remote = payload({ quizMastery: { 'core-1': mastery(1, 1000) } });
 
     expect(mergeLearningPayload(local, remote).quizMastery['core-1'].strength).toBe(3);
+  });
+});
+
+const plannerTask = (
+  id: string,
+  overrides: Partial<PlannerTask> = {}
+): PlannerTask => ({
+  id,
+  weekStart: '2026-12-07',
+  dateKey: '2026-12-07',
+  title: '复习面经',
+  target: 1,
+  unit: '项',
+  manualDone: 0,
+  checked: false,
+  autoSource: null,
+  createdAt: 1000,
+  updatedAt: 1000,
+  ...overrides,
+});
+
+describe('计划的同步合并', () => {
+  it('本地改过的计划按 updatedAt 压过云端旧版本', () => {
+    const local = payload({
+      plannerTasks: [plannerTask('t1', { title: '复习面经（已改）', updatedAt: 3000 })],
+    });
+    const remote = payload({ plannerTasks: [plannerTask('t1', { title: '复习面经', updatedAt: 1000 })] });
+
+    const merged = mergeLearningPayload(local, remote);
+    expect(merged.plannerTasks).toHaveLength(1);
+    expect(merged.plannerTasks[0].title).toBe('复习面经（已改）');
+  });
+
+  it('云端旧于云端的编辑不会覆盖本地，但两端各自新增的计划都会留下', () => {
+    const local = payload({ plannerTasks: [plannerTask('local-1', { updatedAt: 5000 })] });
+    const remote = payload({ plannerTasks: [plannerTask('remote-1', { updatedAt: 6000 })] });
+
+    const merged = mergeLearningPayload(local, remote);
+    expect(merged.plannerTasks.map((task) => task.id).sort()).toEqual(['local-1', 'remote-1']);
+  });
+
+  it('本地删掉的计划，不会因为云端还留着而复活', () => {
+    const local = payload({ plannerTaskDeletions: { t1: 4000 } });
+    const remote = payload({ plannerTasks: [plannerTask('t1', { updatedAt: 1000 })] });
+
+    const merged = mergeLearningPayload(local, remote);
+    expect(merged.plannerTasks).toHaveLength(0);
+    expect(merged.plannerTaskDeletions.t1).toBe(4000);
+  });
+
+  it('老 payload 没有计划字段时降级为空，不炸同步', () => {
+    const normalized = normalizePayload({ checkInDates: { '2026-12-07': true } });
+    expect(normalized.plannerTasks).toEqual([]);
+    expect(normalized.plannerTaskDeletions).toEqual({});
+  });
+
+  it('脏计划数据被丢掉或夹紧，非法单位与超出范围的计划量都收口', () => {
+    const normalized = normalizePayload({
+      plannerTasks: [
+        plannerTask('t1', { target: 999, unit: '   ', manualDone: 50 }),
+        { id: 'no-title', weekStart: '2026-12-07', dateKey: '2026-12-07', title: '   ' },
+        'not-an-object',
+      ],
+      plannerTaskDeletions: { t2: 1234, bad: 'x' },
+    });
+
+    expect(normalized.plannerTasks).toHaveLength(1);
+    expect(normalized.plannerTasks[0].target).toBe(200);
+    expect(normalized.plannerTasks[0].unit).toBe('项');
+    expect(normalized.plannerTasks[0].manualDone).toBe(50);
+    expect(normalized.plannerTaskDeletions).toEqual({ t2: 1234 });
   });
 });
