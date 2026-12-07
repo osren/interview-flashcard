@@ -5,6 +5,7 @@ import {
   BookOpenText,
   CalendarDays,
   Check,
+  ChevronDown,
   Clock3,
   Download,
   Eye,
@@ -163,6 +164,10 @@ function QuestionTracker({
 
 function InterviewAiPanel({ context }: { context: string }) {
   const { quota, loading: quotaLoading, error: quotaError, refresh, canUseAi } = useLlmQuota();
+  // 桌面端默认展开，窄屏默认收起，避免一进来就盖住正文
+  const [open, setOpen] = useState(() =>
+    typeof window === 'undefined' ? true : window.innerWidth >= 1024
+  );
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [streamingText, setStreamingText] = useState('');
@@ -220,38 +225,69 @@ function InterviewAiPanel({ context }: { context: string }) {
   };
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
-      <div className="flex items-center gap-2 border-b border-stone-100 px-4 py-3">
-        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-50 text-violet-600"><Sparkles size={16} /></div>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-bold text-stone-800">AI 面经问答</h2>
-          <p className="text-[11px] text-stone-400">回答会参考当前笔记</p>
-        </div>
-        <LlmQuotaBadge quota={quota} loading={quotaLoading} error={quotaError} onRefresh={refresh} className="max-w-[100px] text-right" />
-      </div>
-      <div className="flex max-h-[min(48vh,440px)] min-h-32 flex-col gap-3 overflow-y-auto p-4">
-        {messages.length === 0 && !streamingText && (
-          <div className="space-y-2 text-xs text-stone-500">
-            <p className="leading-5">可以针对这场面经追问技术原理、项目细节，也可以让 AI 帮你模拟面试官。</p>
-            <button type="button" disabled={!canUseAi} onClick={() => void ask(undefined, '请基于这份面经，挑一个最值得深入追问的项目问题，并给出回答思路。')} className="rounded-lg border border-stone-200 px-2.5 py-1.5 text-left hover:bg-stone-50 disabled:opacity-50">帮我追问项目细节</button>
+    <>
+      {/* 收起后的悬浮入口：始终在右下角回顶按钮上方，两者不重叠 */}
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="打开 AI 面经问答"
+        className={`fixed right-4 bottom-20 z-40 items-center gap-1.5 rounded-full border-b-4 border-violet-800 bg-violet-600 px-4 py-2.5 text-xs font-bold text-white shadow-lg transition hover:brightness-105 active:translate-y-[2px] active:border-b-2 sm:right-6 sm:bottom-24 ${
+          open ? 'hidden' : 'inline-flex'
+        }`}
+      >
+        <Sparkles size={14} />
+        AI 问答
+      </button>
+
+      <section
+        aria-hidden={!open}
+        className={`fixed right-4 bottom-20 z-40 w-[calc(100vw-2rem)] max-w-[380px] flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl sm:right-6 sm:bottom-24 ${
+          open ? 'flex h-[min(70vh,560px)]' : 'hidden'
+        }`}
+      >
+        <div className="border-b border-stone-100 px-4 py-3">
+          <div className="flex items-center gap-2">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600"><Sparkles size={16} /></div>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm font-bold text-stone-800">AI 面经问答</h2>
+              <p className="text-[11px] text-stone-400">回答会参考当前笔记</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="隐藏 AI 面经问答"
+              title="隐藏"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-stone-400 transition hover:bg-stone-100 hover:text-stone-600"
+            >
+              <ChevronDown size={16} strokeWidth={2.5} />
+            </button>
           </div>
-        )}
-        {messages.map((message, index) => (
-          <div key={`${index}-${message.role}`} className={`rounded-xl px-3 py-2.5 text-sm ${message.role === 'user' ? 'ml-5 bg-stone-100 text-stone-700' : 'mr-2 bg-violet-50/70 text-stone-700'}`}>
-            {message.role === 'assistant' ? <StreamMarkdown content={message.content ?? ''} /> : <p className="whitespace-pre-wrap">{message.content}</p>}
-          </div>
-        ))}
-        {isStreaming && <div className="mr-2 rounded-xl bg-violet-50/70 px-3 py-2.5"><StreamMarkdown content={streamingText} streaming /></div>}
-        {error && <p role="alert" className="text-xs leading-5 text-rose-600">{error}</p>}
-      </div>
-      <form onSubmit={(event) => void ask(event)} className="border-t border-stone-100 p-3">
-        <div className="flex items-end gap-2 rounded-xl border border-stone-200 bg-stone-50 p-2 focus-within:border-violet-300">
-          <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void ask(); } }} rows={2} maxLength={2000} placeholder={canUseAi ? '输入问题，Enter 发送' : '登录并确认 AI 额度后即可提问'} className="min-h-10 flex-1 resize-y bg-transparent px-1 py-1 text-xs leading-5 text-stone-700 outline-none placeholder:text-stone-400" />
-          <button type="submit" disabled={!draft.trim() || isStreaming || !canUseAi} aria-label="发送问题" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-600 text-white transition hover:bg-violet-700 disabled:bg-stone-300"><span className="sr-only">发送</span>{isStreaming ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}</button>
+          <LlmQuotaBadge quota={quota} loading={quotaLoading} error={quotaError} onRefresh={refresh} className="mt-2 border-t border-stone-100 pt-2" />
         </div>
-        <div className="mt-2 flex items-center justify-between text-[10px] text-stone-400"><span className="inline-flex items-center gap-1"><MessageCircle size={11} />仅供复习参考</span><span>{draft.length}/2000</span></div>
-      </form>
-    </section>
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+          {messages.length === 0 && !streamingText && (
+            <div className="space-y-2 text-xs text-stone-500">
+              <p className="leading-5">可以针对这场面经追问技术原理、项目细节，也可以让 AI 帮你模拟面试官。</p>
+              <button type="button" disabled={!canUseAi} onClick={() => void ask(undefined, '请基于这份面经，挑一个最值得深入追问的项目问题，并给出回答思路。')} className="rounded-lg border border-stone-200 px-2.5 py-1.5 text-left hover:bg-stone-50 disabled:opacity-50">帮我追问项目细节</button>
+            </div>
+          )}
+          {messages.map((message, index) => (
+            <div key={`${index}-${message.role}`} className={`rounded-xl px-3 py-2.5 text-sm ${message.role === 'user' ? 'ml-5 bg-stone-100 text-stone-700' : 'mr-2 bg-violet-50/70 text-stone-700'}`}>
+              {message.role === 'assistant' ? <StreamMarkdown content={message.content ?? ''} /> : <p className="whitespace-pre-wrap">{message.content}</p>}
+            </div>
+          ))}
+          {isStreaming && <div className="mr-2 rounded-xl bg-violet-50/70 px-3 py-2.5"><StreamMarkdown content={streamingText} streaming /></div>}
+          {error && <p role="alert" className="text-xs leading-5 text-rose-600">{error}</p>}
+        </div>
+        <form onSubmit={(event) => void ask(event)} className="border-t border-stone-100 p-3">
+          <div className="flex items-end gap-2 rounded-xl border border-stone-200 bg-stone-50 p-2 focus-within:border-violet-300">
+            <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void ask(); } }} rows={2} maxLength={2000} placeholder={canUseAi ? '输入问题，Enter 发送' : '登录并确认 AI 额度后即可提问'} className="min-h-10 flex-1 resize-none bg-transparent px-1 py-1 text-xs leading-5 text-stone-700 outline-none placeholder:text-stone-400" />
+            <button type="submit" disabled={!draft.trim() || isStreaming || !canUseAi} aria-label="发送问题" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-600 text-white transition hover:bg-violet-700 disabled:bg-stone-300"><span className="sr-only">发送</span>{isStreaming ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}</button>
+          </div>
+          <div className="mt-2 flex items-center justify-between text-[10px] text-stone-400"><span className="inline-flex items-center gap-1"><MessageCircle size={11} />仅供复习参考</span><span>{draft.length}/2000</span></div>
+        </form>
+      </section>
+    </>
   );
 }
 
@@ -712,9 +748,10 @@ export function InterviewDetail() {
           <div className="rounded-2xl border border-stone-200/80 bg-white/60 p-4 text-xs leading-5 text-stone-400">
             内容自动保存在当前浏览器。导出 Markdown 可作为备份或迁移到其他工具。
           </div>
-          <InterviewAiPanel context={markdown} />
         </aside>
       </div>
+
+      <InterviewAiPanel context={markdown} />
     </main>
   );
 }
