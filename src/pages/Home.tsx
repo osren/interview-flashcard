@@ -9,6 +9,7 @@ import { isRemembered, resolveCardStatus } from '@/utils/cardStatus';
 import { motion } from 'framer-motion';
 import { Progress, ModuleTile } from '@/components/ui';
 import { StreakCalendar } from '@/components/Streak';
+import { WeeklyPlanCard } from '@/components/Planner/WeeklyPlanCard';
 import { Logo } from '@/components/Layout/Logo';
 import { BookOpen, Rocket, Briefcase, Bot, Sparkles, FileJson, Server } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -204,6 +205,10 @@ export function Home() {
         </motion.div>
 
         <StreakCalendar />
+      </div>
+
+      <div className="mb-10">
+        <WeeklyPlanCard />
       </div>
 
       <section className="mb-10">
