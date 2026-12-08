@@ -281,7 +281,7 @@ function InterviewAiPanel({
 
       <section
         aria-hidden={!open}
-        className={`fixed right-4 bottom-20 z-40 w-[calc(100vw-2rem)] max-w-[380px] flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl sm:right-6 sm:bottom-24 ${
+        className={`fixed right-4 bottom-20 z-40 w-[calc(100vw-2rem)] max-w-[420px] flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl sm:right-6 sm:bottom-24 xl:max-w-[480px] 2xl:max-w-[520px] ${
           open ? 'flex h-[min(70vh,560px)]' : 'hidden'
         }`}
       >
