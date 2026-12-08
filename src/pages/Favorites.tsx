@@ -96,11 +96,23 @@ export function Favorites() {
     return [...favorites, ...interviewFavorites];
   }, [favorites, interviewFavorites]);
 
-  // 能用来出题的收藏：答案是「一段解释」才值得出选择题，太短的直接跳过
+  // 能用来出题的收藏：答案是「一段解释」才值得出选择题，太短的直接跳过。
+  // 面经里收藏的题目也要算进来，否则收藏了一堆面经却永远不参与出题。
+  const quizPool = useMemo(() => {
+    const byId = new Map<string, FlashCard>();
+    for (const card of [...favorites, ...interviewFavorites]) {
+      if (!byId.has(card.id)) byId.set(card.id, card);
+    }
+    return [...byId.values()];
+  }, [favorites, interviewFavorites]);
+
   const quizCards = useMemo(
-    () => favorites.filter((card) => card.answer.trim().length >= 20),
-    [favorites]
+    () => quizPool.filter((card) => card.answer.trim().length >= 20),
+    [quizPool]
   );
+
+  // 收藏了但答案还是空的卡片没法判分，出题只能跳过，界面上要说清楚
+  const quizSkipped = quizPool.length - quizCards.length;
 
   const quizMastery = useQuizStore((state) => state.mastery);
 
@@ -498,6 +510,12 @@ export function Favorites() {
             </span>
             <ChevronRight size={18} className={dueCount > 0 ? 'text-[#FF9600]' : 'text-[#58CC02]'} />
           </button>
+        )}
+
+        {quizCards.length > 0 && quizSkipped > 0 && (
+          <p className="-mt-4 mb-6 text-[11px] text-gray-400 dark:text-gray-500">
+            有 {quizSkipped} 张收藏还没有答案要点，暂时不参与出题；补上答案或标记掌握情况后会自动纳入。
+          </p>
         )}
 
         <WeeklySummary report={weeklyReport} onOpenPoint={handleOpenQuizCard} />

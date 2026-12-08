@@ -137,6 +137,71 @@ describe('buildRoundPlan', () => {
     expect(plan.reuse).toHaveLength(0);
     expect(plan.toGenerate.map((c) => c.id)).toEqual(['a']);
   });
+
+  it('刚练过的卡在 mixed 模式换一道新题，旧题留作兜底', () => {
+    const now = 1_800_000_000_000;
+    const source = card('a');
+    const items = { a: itemFor(source) };
+    // 12 小时内刚答过这张卡
+    const attempts = [attempt('a', true, now - 60 * 1000)];
+
+    const plan = buildRoundPlan({
+      cards: [source],
+      items,
+      attempts,
+      size: 10,
+      now,
+      random: noRandom,
+    });
+
+    expect(plan.reuse).toHaveLength(0);
+    expect(plan.toGenerate.map((c) => c.id)).toEqual(['a']);
+    // 旧题要能被拿去兜底，也要作为「上次考过的角度」传给模型
+    expect(plan.refresh.map((i) => i.cardId)).toEqual(['a']);
+  });
+
+  it('很久以前练过的卡继续复用，不为了一点新鲜感白烧额度', () => {
+    const now = 1_800_000_000_000;
+    const source = card('a');
+    const items = { a: itemFor(source) };
+    const attempts = [attempt('a', true, now - 20 * 60 * 60 * 1000)];
+
+    const plan = buildRoundPlan({
+      cards: [source],
+      items,
+      attempts,
+      size: 10,
+      now,
+      random: noRandom,
+    });
+
+    expect(plan.reuse).toHaveLength(1);
+    expect(plan.toGenerate).toHaveLength(0);
+  });
+
+  it('错题重练不换问法，还是原来那道题', () => {
+    const now = 1_800_000_000_000;
+    const source = card('a');
+    const items = { a: itemFor(source) };
+    const attempts = [attempt('a', false, now - 60 * 1000)];
+    const mastery = {
+      a: { cardId: 'a', strength: 0, dueAt: now - 1000, lastAt: now - 60 * 1000, lastCorrect: false },
+    };
+
+    const plan = buildRoundPlan({
+      cards: [source],
+      items,
+      attempts,
+      mastery,
+      mode: 'review',
+      size: 5,
+      now,
+      random: noRandom,
+    });
+
+    expect(plan.reuse.map((i) => i.cardId)).toEqual(['a']);
+    expect(plan.toGenerate).toHaveLength(0);
+  });
 });
 
 describe('freshQuotaFor', () => {

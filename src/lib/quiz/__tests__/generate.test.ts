@@ -4,7 +4,7 @@ import { cardFingerprint, QUIZ_SCHEMA_VERSION } from '../fingerprint';
 
 vi.mock('@/lib/llm/call', () => ({ callLlmJson: vi.fn() }));
 
-import { sanitizeQuizItems } from '../generate';
+import { sanitizeQuizItems, dedupeQuizItems } from '../generate';
 
 const card = (id: string): FlashCard => ({
   id,
@@ -130,5 +130,42 @@ describe('sanitizeQuizItems', () => {
 
     expect(items[0].distractors).toHaveLength(1);
     expect(items[0].distractors?.[0].optionIndex).toBe(3);
+  });
+
+  it('题干里出现「卡片」说明模型在复述提示词，直接丢掉', () => {
+    const items = sanitizeQuizItems(
+      { items: [{ ...validEntry, stem: '关于这张卡片，以下哪项最符合它强调的原则？' }] },
+      cards,
+      1000
+    );
+    expect(items).toHaveLength(0);
+  });
+});
+
+describe('dedupeQuizItems', () => {
+  const build = (cardId: string, stem: string, point: string) =>
+    sanitizeQuizItems({ items: [{ ...validEntry, cardId, stem, point }] }, cards, 1000)[0];
+
+  it('同一套模板换个说法出两遍，只留一道', () => {
+    const first = build('a', '下面关于闭包的说法，哪一个是正确的？', '闭包持有外层变量');
+    const second = build('b', '下面关于闭包的说法，正确的是？', '闭包引用外层作用域');
+
+    expect(first).toBeTruthy();
+    expect(second).toBeTruthy();
+    expect(dedupeQuizItems([first, second])).toHaveLength(1);
+  });
+
+  it('考点一字不差重复时也丢掉后一道', () => {
+    const first = build('a', '闭包在什么情况下会持有外层变量？', '闭包持有外层变量引用');
+    const second = build('b', '立即执行函数返回的函数为何还能访问局部变量？', '闭包持有外层变量引用');
+
+    expect(dedupeQuizItems([first, second])).toHaveLength(1);
+  });
+
+  it('题干和考点都不同的题全部保留', () => {
+    const first = build('a', '闭包在什么情况下会持有外层变量？', '闭包持有外层变量引用');
+    const second = build('b', '事件循环里微任务和宏任务的执行顺序是什么？', '微任务先于宏任务执行');
+
+    expect(dedupeQuizItems([first, second])).toHaveLength(2);
   });
 });

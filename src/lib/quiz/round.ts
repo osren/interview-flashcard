@@ -8,12 +8,17 @@ export const DEFAULT_REVIEW_SIZE = 5;
 
 export type RoundMode = 'mixed' | 'review';
 
+/** 同一张卡做完一轮后，多久之内再练就换一道新题（避免每轮都是同一道） */
+export const PRACTICE_REFRESH_WINDOW_MS = 12 * 60 * 60 * 1000;
+
 export interface RoundPlan {
   total: number;
   /** 已有缓存、且卡片没改过，可以直接复用 */
   reuse: QuizItem[];
-  /** 没有题或题目已过期，需要生成 */
+  /** 没有题、题目过期、或这张卡刚练过需要换问法，需要生成 */
   toGenerate: FlashCard[];
+  /** 需要换问法时对应的旧题：生成失败拿来兜底，同时作为「上次考过什么」传给模型 */
+  refresh: QuizItem[];
 }
 
 /** 错题队列里的一道题 */
@@ -161,17 +166,26 @@ export function buildRoundPlan(input: {
   // 同一张卡可能被重复收藏，按 id 去重，避免一轮里出现两道一样的题
   const uniqueCards = [...new Map(cards.map((card) => [card.id, card])).values()];
   if (uniqueCards.length === 0) {
-    return { total: 0, reuse: [], toGenerate: [] };
+    return { total: 0, reuse: [], toGenerate: [], refresh: [] };
   }
 
   const stats = collectStats(uniqueCards, attempts);
+
+  // 最近一次作答时间：刚练过的卡在 mixed 模式换一道新题，避免每轮都是同一道
+  const lastAttemptAt = new Map<string, number>();
+  for (const attempt of attempts) {
+    lastAttemptAt.set(
+      attempt.cardId,
+      Math.max(lastAttemptAt.get(attempt.cardId) ?? 0, attempt.at)
+    );
+  }
 
   let selected: CardStats[];
 
   if (mode === 'review') {
     const reviewPool = collectReviewPool(stats, mastery);
     const total = Math.min(size ?? DEFAULT_REVIEW_SIZE, reviewPool.length);
-    if (total === 0) return { total: 0, reuse: [], toGenerate: [] };
+    if (total === 0) return { total: 0, reuse: [], toGenerate: [], refresh: [] };
     selected = shuffle(reviewPool.slice(0, total), random);
   } else {
     const due = stats
@@ -226,14 +240,28 @@ export function buildRoundPlan(input: {
 
   const reuse: QuizItem[] = [];
   const toGenerate: FlashCard[] = [];
+  const refresh: QuizItem[] = [];
   for (const stat of selected) {
     const item = items[stat.card.id];
-    if (item && isQuizItemCurrent(item, stat.card)) {
-      reuse.push(item);
-    } else {
+    const current = item && isQuizItemCurrent(item, stat.card);
+    const practicedAt = lastAttemptAt.get(stat.card.id) ?? 0;
+    const justPracticed =
+      mode === 'mixed' && practicedAt > 0 && practicedAt > now - PRACTICE_REFRESH_WINDOW_MS;
+
+    if (!current) {
       toGenerate.push(stat.card);
+      continue;
     }
+
+    if (justPracticed) {
+      // 刚练过这张卡：换一道新题再考，否则每轮翻来覆去都是同一道
+      toGenerate.push(stat.card);
+      refresh.push(item);
+      continue;
+    }
+
+    reuse.push(item);
   }
 
-  return { total: selected.length, reuse, toGenerate };
+  return { total: selected.length, reuse, toGenerate, refresh };
 }

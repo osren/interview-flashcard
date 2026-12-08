@@ -112,8 +112,17 @@ export function QuizRunner({ cards, mode = 'mixed', onExit, onOpenCard }: QuizRu
 
       let generated: QuizItem[] = [];
       if (plan.toGenerate.length > 0) {
+        const previousByCard = new Map(plan.refresh.map((item) => [item.cardId, item]));
         try {
-          generated = await generateQuizItems(plan.toGenerate);
+          generated = await generateQuizItems(
+            plan.toGenerate.map((card) => {
+              const previous = previousByCard.get(card.id);
+              return {
+                card,
+                ...(previous ? { previousPoint: previous.point, previousStem: previous.stem } : {}),
+              };
+            })
+          );
           if (!cancelled && generated.length > 0) {
             useQuizStore.getState().upsertItems(generated);
           }
@@ -127,6 +136,13 @@ export function QuizRunner({ cards, mode = 'mixed', onExit, onOpenCard }: QuizRu
       if (cancelled) return;
 
       const roundItems = [...plan.reuse, ...generated];
+      if (generated.length < plan.toGenerate.length) {
+        // 换问法没成功的部分退回旧题：宁可这一轮是旧题，也别让这一轮缺题
+        const covered = new Set(roundItems.map((item) => item.cardId));
+        for (const item of plan.refresh) {
+          if (!covered.has(item.cardId)) roundItems.push(item);
+        }
+      }
       if (roundItems.length === 0) {
         setError('这一轮没能生成题目，可能是 AI 额度用完了，明天再试或稍后重试。');
         setPhase('error');
@@ -202,7 +218,7 @@ export function QuizRunner({ cards, mode = 'mixed', onExit, onOpenCard }: QuizRu
         <Loader2 className="animate-spin text-[#58CC02]" size={32} />
         <div className="text-sm font-bold text-gray-700 dark:text-gray-200">正在出题…</div>
         <div className="text-xs text-gray-400 dark:text-gray-500 max-w-xs">
-          第一次做某道题会调用 AI 生成选项，之后直接读缓存，不会再等。
+          第一次做某道题、或这张卡刚练过会调用 AI 出新题；同一个考点不会连着两轮重复考。
         </div>
       </div>
     );

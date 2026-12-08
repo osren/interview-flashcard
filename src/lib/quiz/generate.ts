@@ -4,6 +4,7 @@ import {
   MAX_CARDS_PER_REQUEST,
   buildQuizMessages,
   parseQuizPayload,
+  type QuizGenerationTarget,
 } from '@/lib/llm/prompts/quiz';
 import { QUIZ_SCHEMA_VERSION, cardFingerprint } from './fingerprint';
 
@@ -33,6 +34,60 @@ function normalizeOption(text: string): string {
 
 function asText(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
+}
+
+/** 去掉空白与标点，用来判断两道题是不是同一个模板换了张皮 */
+function normalizeText(text: string): string {
+  return text
+    .replace(/\s+/g, '')
+    .replace(/[，。、：；！？（）()「」『』“”"'`,.:;!?]/g, '')
+    .toLowerCase();
+}
+
+function bigrams(text: string): Set<string> {
+  const normalized = normalizeText(text);
+  const grams = new Set<string>();
+  for (let i = 0; i < normalized.length - 1; i += 1) {
+    grams.add(normalized.slice(i, i + 2));
+  }
+  return grams;
+}
+
+function gramOverlap(a: Set<string>, b: Set<string>): number {
+  if (a.size === 0 || b.size === 0) return 0;
+  let shared = 0;
+  for (const gram of a) if (b.has(gram)) shared += 1;
+  return shared / Math.min(a.size, b.size);
+}
+
+/** 题干相似到这个程度就当成同一道题，只保留先出现的那条 */
+const STEM_SIMILARITY_LIMIT = 0.7;
+
+/**
+ * 一轮内的题去重。
+ *
+ * 模型很喜欢同一批题共用一个题干模板（「以下哪项最符合…」），
+ * 或者把同一条规律换个说法出两遍。这里按题干相似度和考点做兜底，
+ * 避免用户做完一轮发现好几道题是同一个东西。
+ */
+export function dedupeQuizItems(items: QuizItem[]): QuizItem[] {
+  const kept: QuizItem[] = [];
+  const keptStems: Set<string>[] = [];
+  const keptPoints = new Set<string>();
+
+  for (const item of items) {
+    const stemGrams = bigrams(item.stem);
+    if (keptStems.some((grams) => gramOverlap(stemGrams, grams) >= STEM_SIMILARITY_LIMIT)) continue;
+
+    const pointKey = normalizeText(item.point);
+    if (pointKey && keptPoints.has(pointKey)) continue;
+
+    if (pointKey) keptPoints.add(pointKey);
+    keptStems.push(stemGrams);
+    kept.push(item);
+  }
+
+  return kept;
 }
 
 /**
@@ -103,6 +158,8 @@ export function sanitizeQuizItems(
 
     const stem = asText(item.stem);
     if (stem.length < 6) continue;
+    // 题干里出现「卡片」说明模型在复述提示词，不是在出题
+    if (stem.includes('卡片')) continue;
 
     if (!Array.isArray(item.options)) continue;
     const options = item.options
@@ -157,13 +214,16 @@ export function sanitizeQuizItems(
 /**
  * 批量出题。按 MAX_CARDS_PER_REQUEST 分批串行请求，
  * 一次请求出多道，比"一题一次请求"省几倍配额。
+ *
+ * targets 里带 previousPoint / previousStem 的，表示这张卡上一版题已经做过了，
+ * 让模型换个角度重新出——否则同一张卡永远只有一道题，每轮都是同一道。
  */
-export async function generateQuizItems(cards: FlashCard[]): Promise<QuizItem[]> {
-  if (cards.length === 0) return [];
+export async function generateQuizItems(targets: QuizGenerationTarget[]): Promise<QuizItem[]> {
+  if (targets.length === 0) return [];
 
-  const batches: FlashCard[][] = [];
-  for (let i = 0; i < cards.length; i += MAX_CARDS_PER_REQUEST) {
-    batches.push(cards.slice(i, i + MAX_CARDS_PER_REQUEST));
+  const batches: QuizGenerationTarget[][] = [];
+  for (let i = 0; i < targets.length; i += MAX_CARDS_PER_REQUEST) {
+    batches.push(targets.slice(i, i + MAX_CARDS_PER_REQUEST));
   }
 
   const result: QuizItem[] = [];
@@ -172,7 +232,7 @@ export async function generateQuizItems(cards: FlashCard[]): Promise<QuizItem[]>
       choices?: Array<{ message?: { content?: string | null } }>;
     }>({
       model: 'deepseek-chat',
-      temperature: 0.2,
+      temperature: 0.4,
       response_format: { type: 'json_object' },
       messages: buildQuizMessages(batch),
     });
@@ -181,12 +241,13 @@ export async function generateQuizItems(cards: FlashCard[]): Promise<QuizItem[]>
     if (!content.trim()) continue;
 
     try {
-      result.push(...sanitizeQuizItems(parseQuizPayload(content), batch, Date.now()));
+      const cards = batch.map((target) => target.card);
+      result.push(...sanitizeQuizItems(parseQuizPayload(content), cards, Date.now()));
     } catch {
       // 单批解析失败不影响其他批次，缺的题下一轮再补
       continue;
     }
   }
 
-  return result;
+  return dedupeQuizItems(result);
 }
