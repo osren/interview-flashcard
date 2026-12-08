@@ -29,6 +29,7 @@ import { SidebarPomodoro } from '@/components/Pomodoro';
 import { BackToTop } from './BackToTop';
 import { useAuth, LoginModal, ProfileModal, UserAvatar } from '@/components/Auth';
 import { useIsOwner } from '@/lib/owner';
+import { useShortViewport } from '@/hooks/useShortViewport';
 
 interface NavItem {
   path: string;
@@ -107,6 +108,8 @@ export function AppShell({ children }: AppShellProps) {
   const [loginOpen, setLoginOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const isOwner = useIsOwner();
+  // 矮屏（笔记本、分屏、浏览器窗口未最大化）下压缩侧边栏排版，让整条导航 + 番茄钟 + 用户区一屏放下
+  const dense = useShortViewport(840);
 
   useEffect(() => {
     if (needsProfileSetup) setProfileOpen(true);
@@ -143,15 +146,15 @@ export function AppShell({ children }: AppShellProps) {
   const isLanding = location.pathname === '/intro';
 
   const renderNav = (compact: boolean) => (
-    <nav className="flex-1 min-h-0 overflow-y-auto px-3 py-3 space-y-5">
+    <nav className="flex-1 min-h-0 overflow-y-auto px-3 py-[clamp(4px,1.5vh,14px)] space-y-[clamp(3px,1.3vh,20px)]">
       {navGroups.map((group) => (
         <div key={group.title}>
           {!compact && (
-            <div className="px-3 mb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#afafaf]">
+            <div className="px-3 font-extrabold uppercase tracking-wider text-[#afafaf] mb-[clamp(1px,0.7vh,8px)] text-[clamp(9.5px,1.1vh,11px)]">
               {group.title}
             </div>
           )}
-          <div className="space-y-1">
+          <div className="space-y-[clamp(1px,0.3vh,4px)]">
             {group.items
               .filter((item) => !item.ownerOnly || isOwner)
               .map((item) => {
@@ -163,8 +166,10 @@ export function AppShell({ children }: AppShellProps) {
                   to={item.path}
                   title={compact ? item.label : undefined}
                   className={cn(
-                    'flex items-center gap-3 rounded-xl font-extrabold transition-all border-2',
-                    compact ? 'justify-center px-2 py-2.5' : 'px-3 py-2.5',
+                    'flex items-center rounded-xl font-extrabold transition-all border-2 leading-tight gap-[clamp(6px,0.9vh,12px)] text-[clamp(12px,1.55vh,16px)]',
+                    compact
+                      ? 'justify-center px-2 py-[clamp(6px,0.9vh,10px)]'
+                      : 'px-3 py-[clamp(2px,0.7vh,10px)]',
                     active
                       ? 'bg-[#58CC02] text-white border-[#58CC02] border-b-[#46A302] border-b-4'
                       : 'text-[#777777] border-transparent hover:bg-[#f7f7f7] hover:text-[#4b4b4b]'
@@ -183,64 +188,95 @@ export function AppShell({ children }: AppShellProps) {
 
   const renderSidebarFooter = (compact: boolean) => (
     <div className="mt-auto flex-shrink-0 border-t-2 border-[#e5e5e5] bg-white">
-      <SidebarPomodoro compact={compact} />
-      <div className={cn('p-3', compact && 'px-2')}>
+      <SidebarPomodoro compact={compact} dense={dense} />
+      <div className={cn(compact ? 'px-2 py-1.5' : dense ? 'px-2 py-1' : 'p-3')}>
         {loading ? (
           <div
             className={cn(
               'rounded-xl bg-[#f7f7f7] animate-pulse',
-              compact ? 'h-10 w-10 mx-auto' : 'h-[88px] w-full'
+              compact ? 'h-10 w-10 mx-auto' : dense ? 'h-9 w-full' : 'h-[88px] w-full'
             )}
             aria-hidden
           />
         ) : user ? (
           <div className={cn('space-y-1', compact && 'flex flex-col items-center')}>
-            <button
-              type="button"
-              onClick={() => setProfileOpen(true)}
+            <div
               className={cn(
-                'w-full flex items-center gap-2 rounded-xl hover:bg-[#f7f7f7] transition-colors',
-                compact ? 'justify-center p-2' : 'px-2 py-2'
+                'flex items-center',
+                compact ? 'flex-col gap-1' : dense ? 'gap-1' : 'flex-col gap-1'
               )}
-              title="编辑资料"
             >
-              <UserAvatar name={displayName} avatarUrl={profile.avatar_url} size="sm" />
+              <button
+                type="button"
+                onClick={() => setProfileOpen(true)}
+                className={cn(
+                  'flex items-center rounded-xl hover:bg-[#f7f7f7] transition-colors',
+                  compact
+                    ? 'justify-center p-2 w-full'
+                    : dense
+                      ? 'min-w-0 flex-1 gap-2 px-1.5 py-1'
+                      : 'w-full gap-2 px-2 py-2'
+                )}
+                title="编辑资料"
+              >
+                <UserAvatar name={displayName} avatarUrl={profile.avatar_url} size="sm" />
+                {!compact && (
+                  <div className="min-w-0 text-left flex-1">
+                    <div
+                      className={cn(
+                        'font-extrabold text-[#3c3c3c] truncate',
+                        dense ? 'text-[13px] leading-tight' : 'text-sm'
+                      )}
+                    >
+                      {displayName}
+                    </div>
+                    {!dense && (
+                      <div className="text-[11px] text-[#999999] truncate">{user.email}</div>
+                    )}
+                  </div>
+                )}
+              </button>
               {!compact && (
-                <div className="min-w-0 text-left flex-1">
-                  <div className="text-sm font-extrabold text-[#3c3c3c] truncate">{displayName}</div>
-                  <div className="text-[11px] text-[#999999] truncate">{user.email}</div>
+                <div className={cn('flex-shrink-0', dense ? 'flex items-center gap-1' : 'grid grid-cols-2 gap-1.5 w-full')}>
+                  <button
+                    type="button"
+                    onClick={() => setProfileOpen(true)}
+                    className={cn(
+                      'flex items-center justify-center rounded-xl font-bold text-[#4b4b4b] bg-[#f7f7f7] hover:bg-[#efefef]',
+                      dense ? 'p-1.5' : 'gap-1 px-2 py-2 text-xs'
+                    )}
+                    title="编辑资料"
+                    aria-label="编辑资料"
+                  >
+                    <UserRound size={dense ? 14 : 14} />
+                    {!dense && '资料'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className={cn(
+                      'flex items-center justify-center rounded-xl font-bold text-[#FF4B4B] bg-[#fff0f0] hover:bg-[#ffe0e0]',
+                      dense ? 'p-1.5' : 'gap-1 px-2 py-2 text-xs'
+                    )}
+                    title="退出登录"
+                    aria-label="退出登录"
+                  >
+                    <LogOut size={dense ? 14 : 14} />
+                    {!dense && '退出'}
+                  </button>
                 </div>
               )}
-            </button>
-            {!compact ? (
-              <div className="grid grid-cols-2 gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setProfileOpen(true)}
-                  className="flex items-center justify-center gap-1 px-2 py-2 rounded-xl text-xs font-bold text-[#4b4b4b] bg-[#f7f7f7] hover:bg-[#efefef]"
-                >
-                  <UserRound size={14} />
-                  资料
-                </button>
+              {compact && (
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="flex items-center justify-center gap-1 px-2 py-2 rounded-xl text-xs font-bold text-[#FF4B4B] bg-[#fff0f0] hover:bg-[#ffe0e0]"
+                  className="p-2 rounded-xl text-[#FF4B4B] hover:bg-[#fff0f0]"
+                  title="退出登录"
                 >
-                  <LogOut size={14} />
-                  退出
+                  <LogOut size={18} />
                 </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="p-2 rounded-xl text-[#FF4B4B] hover:bg-[#fff0f0]"
-                title="退出登录"
-              >
-                <LogOut size={18} />
-              </button>
-            )}
+              )}
+            </div>
           </div>
         ) : (
           <button
@@ -262,11 +298,19 @@ export function AppShell({ children }: AppShellProps) {
 
   const sidebarBody = (compact: boolean) => (
     <div className="flex flex-col flex-1 min-h-0 w-full">
-      <div className={cn('flex-shrink-0 flex items-center border-b-2 border-[#e5e5e5]', compact ? 'justify-center px-2 py-4' : 'gap-3 px-4 py-4')}>
+      <div
+        className={cn(
+          'flex-shrink-0 flex items-center border-b-2 border-[#e5e5e5] py-[clamp(7px,1.5vh,16px)]',
+          compact ? 'justify-center px-2' : 'gap-3 px-4'
+        )}
+      >
         <Link to="/" className="flex items-center gap-3 min-w-0 group">
-          <Logo size={compact ? 36 : 40} className="group-hover:scale-105 transition-transform flex-shrink-0" />
+          <Logo
+            size={compact ? 36 : 36}
+            className="group-hover:scale-105 transition-transform flex-shrink-0"
+          />
           {!compact && (
-            <span className="font-extrabold text-xl text-[#58CC02] tracking-tight truncate">
+            <span className="font-extrabold text-lg text-[#58CC02] tracking-tight truncate">
               InterviewFlash
             </span>
           )}

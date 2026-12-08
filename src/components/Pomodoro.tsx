@@ -13,13 +13,15 @@ function TomatoStem({ className }: { className?: string }) {
 
 interface SidebarPomodoroProps {
   compact?: boolean;
+  /** 矮屏紧凑模式：压成单行（时间 + 控制按钮），给导航腾出高度 */
+  dense?: boolean;
 }
 
 /**
  * 侧边栏内嵌番茄钟：常驻在侧边栏底部，复用全局计时 store，
  * 支持开始 / 暂停 / 继续 / 重置 / 取消，并展示已完成个数。
  */
-export function SidebarPomodoro({ compact = false }: SidebarPomodoroProps) {
+export function SidebarPomodoro({ compact = false, dense = false }: SidebarPomodoroProps) {
   const {
     timeLeft,
     isRunning,
@@ -92,6 +94,79 @@ export function SidebarPomodoro({ compact = false }: SidebarPomodoroProps) {
             🍅 {completedCount}
           </span>
         )}
+      </div>
+    );
+  }
+
+  if (dense) {
+    const iconButton =
+      'flex h-6 w-6 items-center justify-center rounded-lg transition-colors';
+    return (
+      <div className="px-2 pt-1 pb-1">
+        <div className="flex items-center gap-1.5 rounded-lg border border-[#e5e5e5] bg-[#fafafa] px-1.5 py-0.5">
+          <span
+            className={cn(
+              'flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full',
+              isBreak
+                ? 'bg-gradient-to-br from-emerald-400 to-emerald-600'
+                : 'bg-gradient-to-br from-red-400 to-red-600'
+            )}
+            title={isBreak ? '休息中' : '专注中'}
+          >
+            <TomatoStem className="text-white" />
+          </span>
+          <span className="font-mono text-sm font-bold leading-none text-[#3c3c3c] tabular-nums">
+            {timeText}
+          </span>
+          {completedCount > 0 && (
+            <span
+              className="text-[10px] font-extrabold text-[#ef4444] tabular-nums"
+              title={`已完成 ${completedCount} 个番茄钟`}
+            >
+              🍅{completedCount}
+            </span>
+          )}
+          <div className="ml-auto flex items-center gap-0.5">
+            <button
+              type="button"
+              onClick={handleMainClick}
+              className={cn(
+                iconButton,
+                'bg-[#58CC02] text-white hover:bg-[#46A302]'
+              )}
+              title={
+                isSessionActive ? (isRunning ? '暂停番茄钟' : '继续番茄钟') : '开始专注'
+              }
+              aria-label={
+                isSessionActive ? (isRunning ? '暂停番茄钟' : '继续番茄钟') : '开始番茄钟'
+              }
+            >
+              {isSessionActive && isRunning ? <Pause size={13} /> : <Play size={13} />}
+            </button>
+            {isSessionActive && (
+              <>
+                <button
+                  type="button"
+                  onClick={restart}
+                  className={cn(iconButton, 'text-[#777777] hover:bg-[#f0f0f0]')}
+                  title="重置并重新计时"
+                  aria-label="重置番茄钟"
+                >
+                  <RotateCcw size={12} />
+                </button>
+                <button
+                  type="button"
+                  onClick={cancel}
+                  className={cn(iconButton, 'text-[#FF4B4B] hover:bg-[#fff0f0]')}
+                  title="取消番茄钟"
+                  aria-label="取消番茄钟"
+                >
+                  <X size={12} />
+                </button>
+              </>
+            )}
+          </div>
+        </div>
       </div>
     );
   }
