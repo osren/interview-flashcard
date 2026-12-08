@@ -7,21 +7,25 @@ import { useLlmQuota } from '@/hooks/useLlmQuota';
 import { LlmQuotaBadge } from '@/components/AI/LlmQuotaBadge';
 import { StreamMarkdown } from '@/components/AI/StreamMarkdown';
 import { parseInterviewGuideMarkdown } from '@/lib/llm/prompts/interview-guide';
-import { generateInterviewGuideBatches } from '@/lib/llm/interviewGuideRun';
+import { generateInterviewGuideBatches, generateMockInterviewGuide } from '@/lib/llm/interviewGuideRun';
 import type { Company } from '@/types/interview';
 
 interface InterviewGenerateDialogProps {
   open: boolean;
   onClose: () => void;
   companies: Company[];
+  /** 从「按 JD 模拟面试」入口进来时直接落在 JD 模式 */
+  initialMode?: GenerateMode;
 }
+
+type GenerateMode = 'list' | 'jd';
 
 const inputClass =
   'w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800 outline-none transition placeholder:text-stone-400 focus:border-violet-300 focus:ring-2 focus:ring-violet-100';
 
 const labelClass = 'mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-stone-500';
 
-export function InterviewGenerateDialog({ open, onClose, companies }: InterviewGenerateDialogProps) {
+export function InterviewGenerateDialog({ open, onClose, companies, initialMode = 'list' }: InterviewGenerateDialogProps) {
   const navigate = useNavigate();
   const createGeneratedSession = useInterviewStore((state) => state.createGeneratedSession);
   const { quota, loading: quotaLoading, error: quotaError, refresh, canUseAi } = useLlmQuota();
@@ -35,11 +39,13 @@ export function InterviewGenerateDialog({ open, onClose, companies }: InterviewG
     fallbackMarkdown,
   } = useInterviewResumeSource({ active: open });
 
+  const [mode, setMode] = useState<GenerateMode>('list');
   const [company, setCompany] = useState('');
   const [department, setDepartment] = useState('');
   const [sessionName, setSessionName] = useState('');
   const [date, setDate] = useState('');
   const [questions, setQuestions] = useState('');
+  const [jobDescription, setJobDescription] = useState('');
   const [output, setOutput] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
   const [progress, setProgress] = useState('');
@@ -47,6 +53,15 @@ export function InterviewGenerateDialog({ open, onClose, companies }: InterviewG
   const generationRef = useRef(0);
 
   useEffect(() => () => { generationRef.current += 1; }, []);
+
+  // 每次打开都回到入口指定的模式（JD 入口直接落到模拟面试）
+  useEffect(() => {
+    if (!open) return;
+    setMode(initialMode);
+    if (initialMode === 'jd') {
+      setSessionName((current) => (current.trim() ? current : '模拟面试'));
+    }
+  }, [open, initialMode]);
 
   const companyOptions = useMemo(() => companies.map((item) => item.name), [companies]);
   const departmentOptions = useMemo(
@@ -67,6 +82,14 @@ export function InterviewGenerateDialog({ open, onClose, companies }: InterviewG
     onClose();
   };
 
+  /** 切到 JD 模式时给个默认场次，省得用户还要自己想叫什么 */
+  const switchMode = (next: GenerateMode) => {
+    if (next === mode) return;
+    setMode(next);
+    setError('');
+    if (next === 'jd' && !sessionName.trim()) setSessionName('模拟面试');
+  };
+
   const handleGenerate = async () => {
     if (isStreaming || !canUseAi) return;
     const trimmedCompany = company.trim();
@@ -76,8 +99,12 @@ export function InterviewGenerateDialog({ open, onClose, companies }: InterviewG
       setError('请先填写公司、岗位和面试场次');
       return;
     }
-    if (!questions.trim()) {
+    if (mode === 'list' && !questions.trim()) {
       setError('请先粘贴整理好的面试问题');
+      return;
+    }
+    if (mode === 'jd' && jobDescription.trim().length < 20) {
+      setError('请粘贴岗位 JD（至少 20 字），AI 会按 JD 要求出题');
       return;
     }
     if (!selectedResume || !selectedResume.text.trim()) {
@@ -92,24 +119,44 @@ export function InterviewGenerateDialog({ open, onClose, companies }: InterviewG
     setIsStreaming(true);
 
     try {
-      // 长清单会按「主问题 + 其追问」分批生成，避免单次 max_tokens 被撑满导致截断
-      const result = await generateInterviewGuideBatches({
-        company: trimmedCompany,
-        position: trimmedDepartment,
-        sessionName: trimmedSession,
-        sessionDate: date,
-        questions,
-        resumeText: selectedResume.text,
-        onProgress: ({ fullText, done, total }) => {
-          if (generationRef.current !== generation) return;
-          setOutput(fullText);
-          setProgress(total > 1 ? `第 ${Math.min(done + 1, total)}/${total} 批` : '');
-        },
-        isAborted: () => generationRef.current !== generation,
-      });
-      if (generationRef.current !== generation) return;
-      setOutput(result);
-      setProgress('');
+      if (mode === 'jd') {
+        // 模拟面试固定 10 题，单次生成即可
+        const result = await generateMockInterviewGuide({
+          company: trimmedCompany,
+          position: trimmedDepartment,
+          sessionName: trimmedSession,
+          sessionDate: date,
+          jobDescription,
+          resumeText: selectedResume.text,
+          onProgress: ({ fullText }) => {
+            if (generationRef.current !== generation) return;
+            setOutput(fullText);
+          },
+          isAborted: () => generationRef.current !== generation,
+        });
+        if (generationRef.current !== generation) return;
+        setOutput(result);
+        setProgress('');
+      } else {
+        // 长清单会按「主问题 + 其追问」分批生成，避免单次 max_tokens 被撑满导致截断
+        const result = await generateInterviewGuideBatches({
+          company: trimmedCompany,
+          position: trimmedDepartment,
+          sessionName: trimmedSession,
+          sessionDate: date,
+          questions,
+          resumeText: selectedResume.text,
+          onProgress: ({ fullText, done, total }) => {
+            if (generationRef.current !== generation) return;
+            setOutput(fullText);
+            setProgress(total > 1 ? `第 ${Math.min(done + 1, total)}/${total} 批` : '');
+          },
+          isAborted: () => generationRef.current !== generation,
+        });
+        if (generationRef.current !== generation) return;
+        setOutput(result);
+        setProgress('');
+      }
     } catch (cause) {
       if (generationRef.current !== generation) return;
       setError(cause instanceof Error ? cause.message : 'AI 生成失败，请稍后重试');
@@ -145,7 +192,11 @@ export function InterviewGenerateDialog({ open, onClose, companies }: InterviewG
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600"><Sparkles size={18} /></div>
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-bold text-stone-800">AI 生成面经</h2>
-            <p className="text-[11px] text-stone-400">贴进整理好的问题，按所选简历与候选人背景生成可复习的分点答案</p>
+            <p className="text-[11px] text-stone-400">
+              {mode === 'jd'
+                ? '贴进岗位 JD，AI 按 JD 要求结合你的简历出 10 道模拟面试题'
+                : '贴进整理好的问题，按所选简历与候选人背景生成可复习的分点答案'}
+            </p>
           </div>
           <LlmQuotaBadge quota={quota} loading={quotaLoading} error={quotaError} onRefresh={refresh} className="max-w-[120px] text-right" />
           <button type="button" onClick={handleClose} aria-label="关闭" className="flex h-8 w-8 items-center justify-center rounded-lg text-stone-400 transition hover:bg-stone-100 hover:text-stone-600"><X size={18} /></button>
@@ -153,6 +204,25 @@ export function InterviewGenerateDialog({ open, onClose, companies }: InterviewG
 
         <div className="grid gap-4 p-5 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
           <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => switchMode('list')}
+                aria-pressed={mode === 'list'}
+                className={`rounded-lg px-2 py-1.5 transition ${mode === 'list' ? 'bg-white text-stone-800 shadow-sm' : 'text-stone-500 hover:text-stone-700'}`}
+              >
+                粘贴题目
+              </button>
+              <button
+                type="button"
+                onClick={() => switchMode('jd')}
+                aria-pressed={mode === 'jd'}
+                className={`rounded-lg px-2 py-1.5 transition ${mode === 'jd' ? 'bg-white text-stone-800 shadow-sm' : 'text-stone-500 hover:text-stone-700'}`}
+              >
+                岗位 JD 模拟
+              </button>
+            </div>
+
             <div>
               <label htmlFor="gen-company" className={labelClass}>公司</label>
               <input id="gen-company" list="gen-company-options" value={company} onChange={(event) => setCompany(event.target.value)} placeholder="如：字节跳动" className={inputClass} />
@@ -233,22 +303,45 @@ export function InterviewGenerateDialog({ open, onClose, companies }: InterviewG
             </div>
 
             <div>
-              <label htmlFor="gen-questions" className={labelClass}>
-                面试问题（每行一条，或用序号）
-              </label>
-              <textarea
-                id="gen-questions"
-                value={questions}
-                onChange={(event) => setQuestions(event.target.value)}
-                rows={9}
-                maxLength={6000}
-                placeholder={'1. 自我介绍\n2. 你们项目的性能监控是怎么做的？\n3. LCP 从 3.4s 降到 2.1s 具体做了什么\n4. React 的 Fiber 了解吗'}
-                className={`${inputClass} resize-y font-mono text-xs leading-6`}
-              />
-              <div className="mt-1 flex items-center justify-between text-[10px] text-stone-400">
-                <span>公司 / 岗位 / 场次会写入面经目录</span>
-                <span>{questions.length}/6000</span>
-              </div>
+              {mode === 'jd' ? (
+                <>
+                  <label htmlFor="gen-jd" className={labelClass}>
+                    岗位 JD
+                  </label>
+                  <textarea
+                    id="gen-jd"
+                    value={jobDescription}
+                    onChange={(event) => setJobDescription(event.target.value)}
+                    rows={9}
+                    maxLength={4000}
+                    placeholder={'把招聘网站的 JD 原文贴进来即可，例如：\n负责商家端 SaaS 前端开发；熟悉 React / TypeScript；有性能优化与工程化经验；了解 Node.js 者优先…'}
+                    className={`${inputClass} resize-y text-xs leading-6`}
+                  />
+                  <div className="mt-1 flex items-center justify-between text-[10px] text-stone-400">
+                    <span>JD 与简历会一起送进模型，按 JD 权重出 10 道题</span>
+                    <span>{jobDescription.length}/4000</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <label htmlFor="gen-questions" className={labelClass}>
+                    面试问题（每行一条，或用序号）
+                  </label>
+                  <textarea
+                    id="gen-questions"
+                    value={questions}
+                    onChange={(event) => setQuestions(event.target.value)}
+                    rows={9}
+                    maxLength={6000}
+                    placeholder={'1. 自我介绍\n2. 你们项目的性能监控是怎么做的？\n3. LCP 从 3.4s 降到 2.1s 具体做了什么\n4. React 的 Fiber 了解吗'}
+                    className={`${inputClass} resize-y font-mono text-xs leading-6`}
+                  />
+                  <div className="mt-1 flex items-center justify-between text-[10px] text-stone-400">
+                    <span>公司 / 岗位 / 场次会写入面经目录</span>
+                    <span>{questions.length}/6000</span>
+                  </div>
+                </>
+              )}
             </div>
 
             {error && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-xs leading-5 text-rose-600">{error}</p>}
@@ -260,7 +353,11 @@ export function InterviewGenerateDialog({ open, onClose, companies }: InterviewG
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-700 disabled:bg-stone-300"
             >
               {isStreaming ? <Loader2 size={16} className="animate-spin" /> : <Wand2 size={16} />}
-              {isStreaming ? (progress ? `正在生成 ${progress}…` : '正在生成…') : '一键生成面经'}
+              {isStreaming
+                ? (progress ? `正在生成 ${progress}…` : '正在生成…')
+                : mode === 'jd'
+                  ? '生成模拟面经'
+                  : '一键生成面经'}
             </button>
             {!canUseAi && !quotaLoading && <p className="text-[11px] leading-5 text-stone-400">登录并确认 AI 额度后即可生成。</p>}
           </div>
@@ -276,7 +373,7 @@ export function InterviewGenerateDialog({ open, onClose, companies }: InterviewG
               ) : (
                 <div className="flex h-full min-h-40 flex-col items-center justify-center gap-2 text-center text-xs text-stone-400">
                   <Sparkles size={22} className="text-stone-300" />
-                  <p>填写左侧信息后点击「一键生成面经」</p>
+                  <p>{mode === 'jd' ? '填好公司、岗位并贴进 JD 后点击「生成模拟面经」' : '填写左侧信息后点击「一键生成面经」'}</p>
                   <p>生成结果可直接保存为一场面经，题目会自动进入收藏与掌握度追踪</p>
                 </div>
               )}

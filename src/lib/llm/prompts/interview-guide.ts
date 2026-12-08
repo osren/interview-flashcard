@@ -5,6 +5,8 @@ import type { ChatMessage } from '../types';
 const MAX_RESUME_CHARS = 6000;
 /** 用户粘贴问题总量的上限，超出部分截断并提示 */
 const MAX_QUESTIONS_CHARS = 6000;
+/** 岗位 JD 送进模型时的上限，JD 通常比问题清单长，但也别把上下文撑满 */
+const MAX_JD_CHARS = 4000;
 
 const INTERVIEW_GUIDE_SYSTEM_PROMPT = `你是候选人本人的面试教练，负责把一场面试里被问到的真实问题，整理成一份可以直接拿去复习、也可以拿去和面试官复盘的面经文档。
 
@@ -50,6 +52,47 @@ const INTERVIEW_GUIDE_SYSTEM_PROMPT = `你是候选人本人的面试教练，�
 - 表现较好：结合本场问题，指出候选人答得最扎实的一到两处。
 - 需要补强：指出本场暴露的知识缺口，按优先级列出。
 - 下一步：可执行的复习动作，尽量具体到知识点或项目细节。`;
+
+const MOCK_INTERVIEW_SYSTEM_PROMPT = `你是目标岗位的面试官，同时也是候选人的面试教练。用户会给你一段岗位 JD 和候选人简历，你要模拟一场这个岗位的真实面试，并把这场模拟面试整理成一份可以直接拿去复习的面经文档。
+
+出题要求：
+1. 一共出 10 道题，用 \`### N. {问题}\` 从 1 开始连续编号。问题必须是面试官当场会问出来的句子（口语化问句），不要写成知识点标题。
+2. 题目按「JD 权重 + 简历事实」配比：
+   - 4~5 题考 JD 里明确写到的硬性要求（技术栈、业务方向、职责关键词）；
+   - 3~4 题深挖简历里与这个 JD 对得上的项目，必须问到具体做法、取舍和结果；
+   - 1~2 题问 JD 与简历之间的落差，例如 JD 要求但简历没写的能力、经历方向差异、稳定性与职业规划；
+   - 至少 1 题偏工程素养或协作（排期、联调、线上问题处理）。
+3. 每道题下面第一行写 \`**考察点**：{这题在验证什么，一句话}\`，然后按「结论 + 3~5 个要点」写参考回答，要点必须以「- **加粗概括**：具体说明」开头，加粗部分是 2~8 个字的名词短语。
+4. 参考回答要以候选人的口吻讲，优先用简历里真实写过的项目、模块和技术选型作答；简历没写到的能力只讲通用原理，并明确标注「简历未覆盖，属通用原理」，不要伪装成做过的事。
+5. 禁止编造简历里没有的数字、指标、公司、项目；没有数据就写定性结论。术语用规范叫法，不写口语化表达。
+6. 不要出与岗位无关的题，也不要为了凑数量重复考同一个点。
+7. 全部用简体中文，输出 Markdown 正文，不要用代码块包裹整篇文档，不要说「以下是模拟面经」这类前言。
+
+输出结构，必须严格照此生成，标题层级和编号都会被程序解析：
+
+# {公司} · {岗位} · {场次}
+
+## 一、模拟面试题
+
+### 1. {问题}
+
+**考察点**：……
+
+**结论**：一句话直接给答案，不超过 60 字。
+
+- **要点概括一**：具体说明，2~3 句。
+- **要点概括二**：具体说明。
+- **要点概括三**：具体说明。
+
+### 2. {问题}
+
+……
+
+## 二、面试准备建议
+
+- JD 高频点：按出现频率与权重列出这个 JD 最可能被反复问的 2~3 个方向。
+- 简历风险点：指出简历与 JD 对不上、容易被追问的地方。
+- 优先补齐：给出可执行的复习动作，具体到知识点或项目细节。`;
 
 export interface InterviewGuideInput {
   company: string;
@@ -99,6 +142,59 @@ export function buildInterviewGuideMessages(input: InterviewGuideInput): ChatMes
 
   return [
     { role: 'system', content: INTERVIEW_GUIDE_SYSTEM_PROMPT },
+    { role: 'user', content: userPrompt },
+  ];
+}
+
+export interface MockInterviewInput {
+  company: string;
+  position: string;
+  sessionName: string;
+  sessionDate?: string;
+  /** 岗位 JD 原文，模型据此出题 */
+  jobDescription: string;
+  /** 最新简历正文（Markdown） */
+  resumeText: string;
+  candidateContext?: string;
+}
+
+/**
+ * 模拟面试：给定 JD + 简历，让模型扮演面试官出 10 道题并给参考回答，
+ * 输出结构与真实面经一致，因此可以复用同一套解析、收藏与掌握度链路。
+ */
+export function buildMockInterviewMessages(input: MockInterviewInput): ChatMessage[] {
+  const company = input.company.trim() || '未填写公司';
+  const position = input.position.trim() || '未填写岗位';
+  const sessionName = input.sessionName.trim() || '模拟面试';
+  const title = `${company} · ${position} · ${sessionName}`;
+
+  const userPrompt = [
+    '本次模拟面试信息：',
+    `- 公司：${company}`,
+    `- 岗位：${position}`,
+    `- 场次：${sessionName}`,
+    input.sessionDate ? `- 日期：${input.sessionDate}` : '',
+    `- 文档标题（必须原样写进 # 一级标题）：${title}`,
+    '',
+    '岗位 JD：',
+    '```text',
+    clip(input.jobDescription, MAX_JD_CHARS) ||
+      '（未提供 JD，请按岗位名称补充该岗位的常见要求，并在建议里说明这是推断）',
+    '```',
+    '',
+    '候选人最新简历：',
+    '```markdown',
+    clip(input.resumeText, MAX_RESUME_CHARS) || '（简历为空，只能讲通用原理，并标注为通用知识）',
+    '```',
+    input.candidateContext?.trim()
+      ? ['候选人背景补充：', clip(input.candidateContext, 2000)].join('\n')
+      : '',
+    '',
+    '请按系统提示里的格式，输出 10 道题的模拟面试面经。',
+  ].filter(Boolean).join('\n');
+
+  return [
+    { role: 'system', content: MOCK_INTERVIEW_SYSTEM_PROMPT },
     { role: 'user', content: userPrompt },
   ];
 }

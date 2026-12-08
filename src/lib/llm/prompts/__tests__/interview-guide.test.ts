@@ -4,6 +4,7 @@ import {
   appendQuestionsToMarkdown,
   buildInterviewGuideAppendMessages,
   buildInterviewGuideMessages,
+  buildMockInterviewMessages,
   parseInterviewGuideMarkdown,
   summariseMastery,
 } from '../interview-guide';
@@ -101,7 +102,7 @@ describe('buildInterviewGuideMessages', () => {
 
     expect(messages[0].role).toBe('system');
     expect(messages[0].content).toContain('加粗概括');
-    const user = messages[1].content;
+    const user = messages[1].content ?? '';
     expect(user).toContain('字节跳动 · 前端开发工程师 - APM · 技术一面');
     expect(user).toContain('性能监控');
     expect(user).toContain('自我介绍');
@@ -260,10 +261,47 @@ describe('buildInterviewGuideAppendMessages', () => {
     expect(messages[0].content).toContain('只输出新增题目的问答片段');
     expect(messages[0].content).toContain('编号从 3 开始');
 
-    const user = messages[1].content;
+    const user = messages[1].content ?? '';
     expect(user).toContain('1. 自我介绍');
     expect(user).toContain('2. LCP 优化');
     expect(user).toContain('分层告警怎么设计');
     expect(user).toContain('简历正文');
+  });
+});
+
+describe('buildMockInterviewMessages', () => {
+  const base = {
+    company: '途虎养车',
+    position: '前端开发工程师',
+    sessionName: '模拟面试',
+    jobDescription: '负责商家端 SaaS 前端开发，要求熟练 React 与 TypeScript，有性能优化经验。',
+    resumeText: '简历正文：滴滴商旅实习，性能监控 LCP 3.4s → 2.1s。',
+  };
+
+  it('把 JD 和简历都送进模型，标题按公司岗位场次拼', () => {
+    const messages = buildMockInterviewMessages(base);
+    const user = messages[1].content ?? '';
+
+    expect(user).toContain('途虎养车 · 前端开发工程师 · 模拟面试');
+    expect(user).toContain('商家端 SaaS 前端开发');
+    expect(user).toContain('LCP 3.4s → 2.1s');
+  });
+
+  it('系统提示要求 10 道题、每题带考察点', () => {
+    const system = buildMockInterviewMessages(base)[0].content ?? '';
+    expect(system).toContain('10 道题');
+    expect(system).toContain('**考察点**');
+    expect(system).toContain('## 一、模拟面试题');
+  });
+
+  it('JD 为空时提示按岗位推断，不直接崩', () => {
+    const user = buildMockInterviewMessages({ ...base, jobDescription: '   ' })[1].content ?? '';
+    expect(user).toContain('未提供 JD');
+  });
+
+  it('JD 过长时截断，避免把上下文撑满', () => {
+    const user = buildMockInterviewMessages({ ...base, jobDescription: '性能优化经验。'.repeat(1200) })[1].content ?? '';
+    expect(user).toContain('内容过长已截断');
+    expect(user.length).toBeLessThan(20000);
   });
 });

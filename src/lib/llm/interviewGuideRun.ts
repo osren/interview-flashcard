@@ -3,6 +3,7 @@ import {
   appendQuestionsToMarkdown,
   buildInterviewGuideAppendMessages,
   buildInterviewGuideMessages,
+  buildMockInterviewMessages,
   parseInterviewGuideMarkdown,
 } from './prompts/interview-guide';
 import { CANDIDATE_CONTEXT } from './prompts/candidate-context';
@@ -145,6 +146,56 @@ export async function generateInterviewGuideBatches(options: InterviewGuideRunOp
 
   if (!full.trim()) {
     throw new Error('AI 没有返回内容，请重试');
+  }
+
+  return full;
+}
+
+export interface MockInterviewRunOptions {
+  company: string;
+  position: string;
+  sessionName: string;
+  sessionDate?: string;
+  /** 岗位 JD 原文 */
+  jobDescription: string;
+  resumeText: string;
+  candidateContext?: string;
+  /** 流式过程中的完整文档 */
+  onProgress?: (payload: { fullText: string }) => void;
+  isAborted?: () => boolean;
+}
+
+/**
+ * 模拟面试只出 10 道题，单次调用即可，不再分批。
+ * 温度调高一点，让出题更像真面试官，而不是固定模板。
+ */
+export async function generateMockInterviewGuide(options: MockInterviewRunOptions): Promise<string> {
+  const messages = buildMockInterviewMessages({
+    company: options.company,
+    position: options.position,
+    sessionName: options.sessionName,
+    sessionDate: options.sessionDate,
+    jobDescription: options.jobDescription,
+    resumeText: options.resumeText,
+    candidateContext: options.candidateContext ?? CANDIDATE_CONTEXT,
+  });
+
+  let full = '';
+  for await (const chunk of streamLlm({
+    messages,
+    temperature: 0.6,
+    max_tokens: 6000,
+  })) {
+    if (options.isAborted?.()) return full;
+    full += chunk;
+    options.onProgress?.({ fullText: full });
+  }
+
+  if (!full.trim()) {
+    throw new Error('AI 没有返回内容，请重试');
+  }
+  if (parseInterviewGuideMarkdown(full).length === 0) {
+    throw new Error('AI 没有按格式出题，请重试或换一段 JD');
   }
 
   return full;

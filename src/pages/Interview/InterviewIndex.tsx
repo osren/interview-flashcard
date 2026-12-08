@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useInterviewStore, COMPANY_COLOR_OPTIONS } from '@/store/useInterviewStore';
 import { InterviewStatus } from '@/types/interview';
-import { Plus, ChevronDown, ChevronRight, X, Check, Clock, Calendar, Pencil, Trash2, MessageSquare, Cloud, CloudOff, Loader2, Sparkles, Share2 } from 'lucide-react';
+import { Plus, ChevronDown, ChevronRight, X, Check, Clock, Calendar, Pencil, Trash2, MessageSquare, Cloud, CloudOff, Loader2, Sparkles, Share2, FileSearch } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { PageShell, SectionHeader, Button } from '@/components/ui';
@@ -76,6 +76,7 @@ export function InterviewIndex() {
   const [newCompanyColor, setNewCompanyColor] = useState('blue');
   const [isAddingCompany, setIsAddingCompany] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [generateMode, setGenerateMode] = useState<'list' | 'jd'>('list');
   const [editingCompanyId, setEditingCompanyId] = useState<string | null>(null);
   const [editCompanyName, setEditCompanyName] = useState('');
   const [editCompanyColor, setEditCompanyColor] = useState('');
@@ -264,9 +265,20 @@ export function InterviewIndex() {
       </div>
 
       <div className="mb-6 flex flex-wrap items-center gap-3">
-        <Button onClick={() => setIsGenerating(true)} className="gap-2">
+        <Button
+          onClick={() => { setGenerateMode('list'); setIsGenerating(true); }}
+          className="gap-2"
+        >
           <Sparkles size={16} />
           AI 生成面经
+        </Button>
+        <Button
+          onClick={() => { setGenerateMode('jd'); setIsGenerating(true); }}
+          variant="outline"
+          className="gap-2"
+        >
+          <FileSearch size={16} />
+          按 JD 模拟面试
         </Button>
         <Button onClick={() => setIsAddingCompany(true)} variant="outline" className="gap-2">
           <Plus size={16} />
@@ -708,6 +720,7 @@ export function InterviewIndex() {
         open={isGenerating}
         onClose={() => setIsGenerating(false)}
         companies={companies}
+        initialMode={generateMode}
       />
     </PageShell>
   );
