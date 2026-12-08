@@ -10,6 +10,7 @@ import {
   Download,
   Eye,
   FileDown,
+  FilePlus2,
   FileText,
   Loader2,
   List,
@@ -34,7 +35,7 @@ import { LlmQuotaBadge } from '@/components/AI/LlmQuotaBadge';
 import { StreamMarkdown } from '@/components/AI/StreamMarkdown';
 import { useLlmQuota } from '@/hooks/useLlmQuota';
 import { streamLlm, type ChatMessage } from '@/lib/llm/call';
-import { createInterviewStarterMarkdown, questionsToInterviewMarkdown } from '@/utils/interviewMarkdown';
+import { createInterviewStarterMarkdown, insertAiAnswer, questionsToInterviewMarkdown } from '@/utils/interviewMarkdown';
 import { downloadMd, readFileAsText } from '@/utils/md';
 import { InterviewAppendDialog } from './InterviewAppendDialog';
 import { InterviewShareDialog } from './InterviewShareDialog';
@@ -162,7 +163,13 @@ function QuestionTracker({
   );
 }
 
-function InterviewAiPanel({ context }: { context: string }) {
+function InterviewAiPanel({
+  context,
+  onApplyMarkdown,
+}: {
+  context: string;
+  onApplyMarkdown: (next: string) => void;
+}) {
   const { quota, loading: quotaLoading, error: quotaError, refresh, canUseAi } = useLlmQuota();
   // 桌面端默认展开，窄屏默认收起，避免一进来就盖住正文
   const [open, setOpen] = useState(() =>
@@ -175,8 +182,41 @@ function InterviewAiPanel({ context }: { context: string }) {
   const [error, setError] = useState('');
   const historyRef = useRef<ChatMessage[]>([]);
   const generationRef = useRef(0);
+  // 最近一次写回面经的记录，用于提示与撤销；applied 记录已写过的消息，避免同一条回答被重复插入
+  const [inserted, setInserted] = useState<{
+    index: number;
+    anchorTitle: string | null;
+    prev: string;
+  } | null>(null);
+  const [applied, setApplied] = useState<number[]>([]);
 
   useEffect(() => () => { generationRef.current += 1; }, []);
+
+  const handleInsertIntoDoc = (index: number) => {
+    if (applied.includes(index)) return;
+    const answer = messages[index];
+    if (!answer || answer.role !== 'assistant' || !answer.content?.trim()) return;
+    const question = [...messages.slice(0, index)]
+      .reverse()
+      .find((message) => message.role === 'user')?.content;
+    if (!question?.trim()) return;
+
+    const result = insertAiAnswer(context, question, answer.content);
+    if (result.markdown === context) return;
+
+    onApplyMarkdown(result.markdown);
+    setInserted({ index, anchorTitle: result.anchorTitle, prev: context });
+    setApplied((current) => (current.includes(index) ? current : [...current, index]));
+    // 窄屏下面板会盖住正文，写入后自动收起，方便直接看到插入结果
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) setOpen(false);
+  };
+
+  const handleUndoInsert = () => {
+    if (!inserted) return;
+    onApplyMarkdown(inserted.prev);
+    setApplied((current) => current.filter((item) => item !== inserted.index));
+    setInserted(null);
+  };
 
   const ask = async (event?: FormEvent, preset?: string) => {
     event?.preventDefault();
@@ -273,7 +313,32 @@ function InterviewAiPanel({ context }: { context: string }) {
           )}
           {messages.map((message, index) => (
             <div key={`${index}-${message.role}`} className={`rounded-xl px-3 py-2.5 text-sm ${message.role === 'user' ? 'ml-5 bg-stone-100 text-stone-700' : 'mr-2 bg-violet-50/70 text-stone-700'}`}>
-              {message.role === 'assistant' ? <StreamMarkdown content={message.content ?? ''} /> : <p className="whitespace-pre-wrap">{message.content}</p>}
+              {message.role === 'assistant' ? (
+                <>
+                  <StreamMarkdown content={message.content ?? ''} />
+                  <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-violet-100 pt-2 text-[10px]">
+                    <button
+                      type="button"
+                      onClick={() => handleInsertIntoDoc(index)}
+                      disabled={applied.includes(index)}
+                      className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-bold text-violet-600 transition hover:bg-violet-100 disabled:text-stone-400 disabled:hover:bg-transparent"
+                    >
+                      <FilePlus2 size={11} />
+                      {applied.includes(index) ? '已写入面经' : '写入面经'}
+                    </button>
+                    {inserted?.index === index && (
+                      <span className="text-stone-400">
+                        已写入{inserted.anchorTitle ? `「${inserted.anchorTitle}」下方` : '文末补充问答'}
+                        <button type="button" onClick={handleUndoInsert} className="ml-1.5 font-bold text-stone-500 underline decoration-dotted">
+                          撤销
+                        </button>
+                      </span>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <p className="whitespace-pre-wrap">{message.content}</p>
+              )}
             </div>
           ))}
           {isStreaming && <div className="mr-2 rounded-xl bg-violet-50/70 px-3 py-2.5"><StreamMarkdown content={streamingText} streaming /></div>}
@@ -387,15 +452,24 @@ export function InterviewDetail() {
     setIsEditing(false);
   };
 
+  /** 写回文档：更新本地状态、落库，并重新解析题目清单，收藏与掌握度沿用题干 id */
+  const applyMarkdown = useCallback(
+    (next: string) => {
+      if (!companyId || !departmentId || !sessionId) return;
+      setMarkdown(next);
+      updateSessionMarkdown(companyId, departmentId, sessionId, next);
+      const parsed = parseInterviewGuideMarkdown(next);
+      if (parsed.length > 0) {
+        syncSessionQuestions(companyId, departmentId, sessionId, parsed);
+      }
+    },
+    [companyId, departmentId, sessionId, updateSessionMarkdown, syncSessionQuestions]
+  );
+
   /** 追加写回：以当前文档为底，追加后立即落库并同步题目清单，收藏与掌握度沿用题干 id */
   const handleAppendApply = (next: string) => {
     if (!companyId || !departmentId || !sessionId) return;
-    setMarkdown(next);
-    updateSessionMarkdown(companyId, departmentId, sessionId, next);
-    const parsed = parseInterviewGuideMarkdown(next);
-    if (parsed.length > 0) {
-      syncSessionQuestions(companyId, departmentId, sessionId, parsed);
-    }
+    applyMarkdown(next);
     setAppendOpen(false);
   };
 
@@ -751,7 +825,7 @@ export function InterviewDetail() {
         </aside>
       </div>
 
-      <InterviewAiPanel context={markdown} />
+      <InterviewAiPanel context={markdown} onApplyMarkdown={applyMarkdown} />
     </main>
   );
 }
