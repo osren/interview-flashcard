@@ -42,7 +42,20 @@ export async function fetchLlmQuota(): Promise<LlmQuotaInfo> {
 }
 
 export function formatLlmQuotaLabel(quota: LlmQuotaInfo): string {
+  if (quota.unlimited) {
+    return `${quota.model} · 不限次数（今日已用 ${quota.usedToday} 次）`;
+  }
   return `${quota.model} · 今日剩余 ${quota.remaining}/${quota.dailyLimit} 次`;
+}
+
+/** 额度重置提示：普通用户每日 00:00（北京时间）清零 */
+export function formatLlmQuotaResetLabel(quota: LlmQuotaInfo): string | null {
+  if (quota.unlimited || !quota.resetAt) return null;
+  const resetAt = new Date(quota.resetAt);
+  if (Number.isNaN(resetAt.getTime())) return '每日 00:00 重置';
+  const month = String(resetAt.getMonth() + 1).padStart(2, '0');
+  const day = String(resetAt.getDate()).padStart(2, '0');
+  return `${month}-${day} 00:00 重置`;
 }
 
 export function formatLlmBalanceLabel(quota: LlmQuotaInfo): string | null {

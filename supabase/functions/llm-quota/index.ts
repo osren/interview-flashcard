@@ -4,14 +4,15 @@ import {
   fetchDeepSeekBalance,
   getDailyLimit,
   getDefaultModel,
+  getQuotaResetAt,
   getUserQuota,
   isQuotaAdmin,
   resetTodayQuota,
 } from '../_shared/quota.ts';
 
-async function buildQuotaResponse(userId: string) {
+async function buildQuotaResponse(user: { id: string; email?: string | null }) {
   const admin = createServiceClient();
-  const quota = await getUserQuota(admin, userId);
+  const quota = await getUserQuota(admin, user.id, user.email);
   const model = getDefaultModel();
   const dailyLimit = getDailyLimit();
 
@@ -22,7 +23,9 @@ async function buildQuotaResponse(userId: string) {
     model,
     dailyLimit,
     usedToday: quota.used,
-    remaining: quota.remaining,
+    remaining: quota.unlimited ? dailyLimit : quota.remaining,
+    unlimited: quota.unlimited,
+    resetAt: getQuotaResetAt(),
     balance: balance
       ? {
           isAvailable: balance.isAvailable,
@@ -44,7 +47,7 @@ Deno.serve(async (req) => {
   const user = auth.user!;
 
   if (req.method === 'GET') {
-    return jsonResponse(await buildQuotaResponse(user.id));
+    return jsonResponse(await buildQuotaResponse(user));
   }
 
   if (req.method === 'POST') {
@@ -55,7 +58,7 @@ Deno.serve(async (req) => {
     try {
       const admin = createServiceClient();
       const clearedRows = await resetTodayQuota(admin);
-      const quota = await buildQuotaResponse(user.id);
+      const quota = await buildQuotaResponse(user);
       return jsonResponse({
         ok: true,
         clearedRows,

@@ -47,8 +47,9 @@ export function AgentPanel({ open, onClose }: AgentPanelProps) {
     refreshQuota,
   } = useAgentChat({ enabled: open });
 
-  const quotaEmpty = quota !== null && quota.remaining <= 0;
-  const quotaLow = quota !== null && quota.remaining > 0 && quota.remaining <= 5;
+  const quotaUnlimited = quota?.unlimited === true;
+  const quotaEmpty = quota !== null && !quotaUnlimited && quota.remaining <= 0;
+  const quotaLow = quota !== null && !quotaUnlimited && quota.remaining > 0 && quota.remaining <= 5;
   const inputLocked = quotaReady && !canUseAi;
   const balanceLabel = quota ? formatLlmBalanceLabel(quota) : null;
   const balanceUnavailable = quota?.balance?.isAvailable === false;

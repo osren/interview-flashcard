@@ -44,8 +44,9 @@ export function useLlmQuota(options: UseLlmQuotaOptions = {}) {
 
   const quotaPending = Boolean(user && enabled && loading && quota === null);
   const quotaReady = Boolean(user && enabled && !quotaPending);
-  const isQuotaExhausted = quotaReady && quota !== null && quota.remaining <= 0;
-  const hasQuota = quota !== null && quota.remaining > 0;
+  const unlimited = quota?.unlimited === true;
+  const isQuotaExhausted = quotaReady && quota !== null && !unlimited && quota.remaining <= 0;
+  const hasQuota = quota !== null && (unlimited || quota.remaining > 0);
   const canUseAi = quotaReady && !isQuotaExhausted;
 
   return {
@@ -55,6 +56,7 @@ export function useLlmQuota(options: UseLlmQuotaOptions = {}) {
     refresh,
     quotaPending,
     quotaReady,
+    unlimited,
     isQuotaExhausted,
     hasQuota,
     canUseAi,

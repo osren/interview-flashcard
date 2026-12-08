@@ -35,8 +35,8 @@ Deno.serve(async (req) => {
   }
 
   const supabase = createServiceClient();
-  const quotaCheck = await consumeUserQuota(supabase, auth.user.id, 1);
-  if (!quotaCheck.ok) return quotaExceededResponse(quotaCheck.remaining);
+  const quotaCheck = await consumeUserQuota(supabase, auth.user.id, null, auth.user.email);
+  if (!quotaCheck.ok) return quotaExceededResponse(quotaCheck);
 
   try {
     const systemPrompt = `你是一名资深面试教练，擅长帮助候选人准备面试自我介绍。

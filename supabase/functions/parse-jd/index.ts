@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
     }
 
     const admin = createServiceClient();
-    const quotaResult = await consumeUserQuota(admin, auth.user!.id);
+    const quotaResult = await consumeUserQuota(admin, auth.user!.id, null, auth.user!.email);
     if (!quotaResult.ok) {
       return quotaExceededResponse(quotaResult);
     }

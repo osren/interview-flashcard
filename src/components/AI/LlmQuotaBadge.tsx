@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Loader2, RotateCcw } from 'lucide-react';
 import type { LlmQuotaInfo } from '@/lib/llm/types';
-import { formatLlmBalanceLabel, formatLlmQuotaLabel, resetLlmQuotaToday } from '@/lib/llm/quota';
+import { formatLlmBalanceLabel, formatLlmQuotaLabel, formatLlmQuotaResetLabel, resetLlmQuotaToday } from '@/lib/llm/quota';
 import { isAiQuotaAdmin } from '@/lib/llm/quota-admin';
 import { useAuth } from '@/components/Auth';
 import { cn } from '@/utils/cn';
@@ -62,9 +62,11 @@ export function LlmQuotaBadge({
     return null;
   }
 
-  const empty = !loading && quota.remaining <= 0;
-  const low = quota.remaining > 0 && quota.remaining <= 5;
+  const unlimited = quota.unlimited === true;
+  const empty = !loading && !unlimited && quota.remaining <= 0;
+  const low = !unlimited && quota.remaining > 0 && quota.remaining <= 5;
   const balanceLabel = formatLlmBalanceLabel(quota);
+  const resetLabel = formatLlmQuotaResetLabel(quota);
   const platformUnavailable = quota.balance?.isAvailable === false;
 
   // 额度与余额已在面板顶部展示时，这里只补「耗尽提示 + 管理员重置」
@@ -73,7 +75,11 @@ export function LlmQuotaBadge({
     if (!hasExtra) return null;
     return (
       <div className={cn('space-y-1', className)}>
-        {empty && <p className="text-[11px] font-bold text-[#FF4B4B]">今日额度已用完，请明日再试</p>}
+        {empty && (
+          <p className="text-[11px] font-bold text-[#FF4B4B]">
+            今日额度已用完（{resetLabel ?? '明日 00:00 重置'}）
+          </p>
+        )}
         {isAdmin && (
           <button
             type="button"
@@ -97,8 +103,9 @@ export function LlmQuotaBadge({
       <p
         className={cn(
           'text-xs font-bold',
-          empty ? 'text-[#FF4B4B]' : low ? 'text-[#FF9600]' : 'text-[#777777]'
+          empty ? 'text-[#FF4B4B]' : unlimited ? 'text-[#1CB0F6]' : low ? 'text-[#FF9600]' : 'text-[#777777]'
         )}
+        title={resetLabel ?? undefined}
       >
         {formatLlmQuotaLabel(quota)}
       </p>
@@ -109,7 +116,9 @@ export function LlmQuotaBadge({
         </p>
       )}
       {empty && (
-        <p className="text-[11px] text-[#FF4B4B]">今日额度已用完，请明日再试</p>
+        <p className="text-[11px] text-[#FF4B4B]">
+          今日额度已用完（{resetLabel ?? '明日 00:00 重置'}）
+        </p>
       )}
       {isAdmin && (
         <button

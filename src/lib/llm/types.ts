@@ -94,5 +94,9 @@ export interface LlmQuotaInfo {
   dailyLimit: number;
   usedToday: number;
   remaining: number;
+  /** 白名单账号（开发者）：不受每日次数限制 */
+  unlimited?: boolean;
+  /** 下一次额度重置时间（北京时间次日 00:00，ISO 字符串） */
+  resetAt?: string | null;
   balance: LlmQuotaBalance | null;
 }

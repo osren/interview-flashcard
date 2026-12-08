@@ -25,7 +25,8 @@ $functions = @(
     "llm-quota",
     "llm-proxy",
     "optimize-resume",
-    "parse-jd"
+    "parse-jd",
+    "generate-intro"
 )
 
 foreach ($name in $functions) {
