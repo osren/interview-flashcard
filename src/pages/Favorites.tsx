@@ -18,6 +18,7 @@ import { getFavorites, FavoriteItem } from '@/utils/favorites';
 import { findFirstUnrememberedIndex } from '@/utils/cardStatus';
 import type { LucideIcon } from 'lucide-react';
 import { useInterviewSync } from '@/hooks/useInterviewSync';
+import { useCardStoreHydrated } from '@/hooks/useCardStoreHydrated';
 
 const moduleConfig: Record<ModuleType, { label: string; icon: LucideIcon; color: string }> = {
   core: { label: '前端考点', icon: BookOpen, color: 'bg-blue-500' },
@@ -55,18 +56,25 @@ export function Favorites() {
   const [currentCardIndex, setCurrentCardIndex] = useState(0);
   const [trendingFavorites, setTrendingFavorites] = useState<FavoriteItem[]>([]);
   const [trendingExpanded, setTrendingExpanded] = useState<string | null>(null);
-  const [isLoaded, setIsLoaded] = useState(false);
   const [quizOpen, setQuizOpen] = useState(false);
   const [quizMode, setQuizMode] = useState<RoundMode>('mixed');
 
-  // 等待 store 数据从 localStorage 加载
+  // 本地数据都是 localStorage 里的同步快照，水合完成即可渲染；
+  // 以前这里固定等 500ms 才显示内容，白白拖慢首屏。
+  const cardHydrated = useCardStoreHydrated();
+  const [interviewHydrated, setInterviewHydrated] = useState(() =>
+    useInterviewStore.persist.hasHydrated()
+  );
+
   useEffect(() => {
-    // favorites 有值或至少过了一定时间后才显示
-    const timer = setTimeout(() => {
-      setIsLoaded(true);
-    }, 500);
-    return () => clearTimeout(timer);
+    if (useInterviewStore.persist.hasHydrated()) {
+      setInterviewHydrated(true);
+      return;
+    }
+    return useInterviewStore.persist.onFinishHydration(() => setInterviewHydrated(true));
   }, []);
+
+  const isLoaded = cardHydrated && interviewHydrated;
 
   // 加载 Trending 收藏
   useEffect(() => {
@@ -250,11 +258,7 @@ export function Favorites() {
   const modalModule = selectedGroup?.module || 'custom';
   const modalChapterId = selectedGroup?.chapterId || 'favorites';
 
-  if (interviewSync.status === 'loading' && interviewSync.isLoggedIn) {
-    return <div className="min-h-screen app-bg flex items-center justify-center text-sm text-gray-500">正在恢复云端收藏与面经…</div>;
-  }
-
-  // 空状态判断 - 只有在加载完成后才能确定是否真的为空
+  // 空状态判断 - 本地快照水合完成后就渲染，不再等云端
   if (!isLoaded) {
     return (
       <div className="min-h-screen app-bg flex flex-col items-center justify-center pb-20">
@@ -266,6 +270,16 @@ export function Favorites() {
   }
 
   if (allFavorites.length === 0 && trendingFavorites.length === 0) {
+    // 本地什么都没有时，云端的快照可能就是唯一的收藏，这时才需要等它回来
+    if (interviewSync.status === 'loading' && interviewSync.isLoggedIn) {
+      return (
+        <div className="min-h-screen app-bg flex flex-col items-center justify-center pb-20">
+          <Heart size={64} className="text-gray-300 dark:text-gray-600 mb-4 animate-pulse" />
+          <h2 className="text-xl font-medium text-gray-600 dark:text-gray-300 mb-2">正在恢复云端收藏…</h2>
+          <p className="text-gray-400 dark:text-gray-500 text-sm">本机还没有收藏快照，正在从云端拉取</p>
+        </div>
+      );
+    }
     return (
       <div className="min-h-screen app-bg flex flex-col items-center justify-center pb-20">
         <Heart size={64} className="text-gray-300 dark:text-gray-600 mb-4" />
@@ -465,6 +479,9 @@ export function Favorites() {
           <Heart size={24} className="text-red-500 fill-red-500" />
           <h1 className="text-xl font-bold text-gray-900 dark:text-white">我的收藏</h1>
           <Badge variant="secondary">{allFavorites.length}</Badge>
+          {interviewSync.isLoggedIn && interviewSync.status === 'loading' && (
+            <span className="ml-auto text-[11px] text-gray-400 dark:text-gray-500">正在同步云端…</span>
+          )}
         </div>
 
         {quizCards.length > 0 && (

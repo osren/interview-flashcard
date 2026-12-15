@@ -21,6 +21,7 @@ const PUSH_DEBOUNCE_MS = 1200;
 export function InterviewSyncProvider({ children }: { children: ReactNode }) {
   const location = useLocation();
   const enabled = location.pathname === '/interview' || location.pathname.startsWith('/interview/') || location.pathname === '/favorites';
+  const interviewRoute = location.pathname === '/interview' || location.pathname.startsWith('/interview/');
   const { user, loading: authLoading, configured } = useAuth();
   const [status, setStatus] = useState<InterviewSyncStatus>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -41,22 +42,47 @@ export function InterviewSyncProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!enabled || !hydrated) return;
     let active = true;
-    void loadPreloadedInterviewRecords().then((records) => {
-      if (!active) return;
-      const currentCompanies = useInterviewStore.getState().companies;
-      const companies = mergePreloadedInterviewRecords(currentCompanies, records);
-      if (companies !== currentCompanies) {
-        applyingRemoteRef.current = true;
-        useInterviewStore.setState({ companies });
-        applyingRemoteRef.current = false;
-      }
-      setPreloadedRecords(records);
-    }).catch(() => {
-      // Keep the lightweight company/session metadata available if a document chunk fails.
-      if (active) setPreloadedRecords([]);
+    const load = () => {
+      void loadPreloadedInterviewRecords().then((records) => {
+        if (!active) return;
+        const currentCompanies = useInterviewStore.getState().companies;
+        const companies = mergePreloadedInterviewRecords(currentCompanies, records);
+        if (companies !== currentCompanies) {
+          applyingRemoteRef.current = true;
+          useInterviewStore.setState({ companies });
+          applyingRemoteRef.current = false;
+        }
+        setPreloadedRecords(records);
+      }).catch(() => {
+        // Keep the lightweight company/session metadata available if a document chunk fails.
+        if (active) setPreloadedRecords([]);
+      });
+    };
+
+    // 面经页要正文，立刻加载；收藏页只用 favorites，等首屏画完、空闲了再补预置面经文档，
+    // 避免几十 KB 的 md 和收藏列表抢带宽。
+    if (interviewRoute) {
+      load();
+      return () => { active = false; };
+    }
+
+    const ric = (window as Window & {
+      requestIdleCallback?: (cb: () => void, options?: { timeout: number }) => number;
+      cancelIdleCallback?: (handle: number) => void;
     });
-    return () => { active = false; };
-  }, [enabled, hydrated]);
+    let idleHandle: number | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (typeof ric.requestIdleCallback === 'function') {
+      idleHandle = ric.requestIdleCallback(() => { if (active) load(); }, { timeout: 4000 });
+    } else {
+      timer = setTimeout(() => { if (active) load(); }, 1500);
+    }
+    return () => {
+      active = false;
+      if (idleHandle !== undefined) ric.cancelIdleCallback?.(idleHandle);
+      if (timer) clearTimeout(timer);
+    };
+  }, [enabled, hydrated, interviewRoute]);
 
   const pull = useCallback(async (userId: string, records: Awaited<ReturnType<typeof loadPreloadedInterviewRecords>>) => {
     if (cloudUnavailableRef.current) { setStatus('local_only'); return; }

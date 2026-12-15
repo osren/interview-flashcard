@@ -1,10 +1,7 @@
 import { Suspense, lazy, useState, type ComponentType, type ReactNode } from 'react';
 import { Routes, Route, Link, Navigate } from 'react-router-dom';
 import { AppShell, Footer } from '@/components/Layout';
-import { Home } from '@/pages/Home';
-import { Intro } from '@/pages/Intro';
 import { hasSeenIntro } from '@/lib/intro';
-import { CampusIndex } from '@/pages/Campus';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { CampusJobSyncProvider } from '@/hooks/useCampusJobSync';
 import { LearningSyncProvider } from '@/hooks/useLearningSync';
@@ -30,6 +27,10 @@ function lazyPage<T extends ComponentType<unknown>>(
 }
 
 const Favorites = lazyPage(() => import('@/pages/Favorites'), 'Favorites');
+// 首页 / 使用介绍 / 秋招 都不再进引导包，避免访问收藏页时被迫下载用不到的页面代码
+const HomePage = lazyPage(() => import('@/pages/Home'), 'Home');
+const IntroPage = lazyPage(() => import('@/pages/Intro'), 'Intro');
+const CampusIndex = lazyPage(() => import('@/pages/Campus'), 'CampusIndex');
 const PlannerPage = lazyPage(() => import('@/pages/Planner'), 'PlannerPage');
 const CoreIndex = lazyPage(() => import('@/pages/Core'), 'CoreIndex');
 const CoreChapter = lazyPage(() => import('@/pages/Core'), 'CoreChapter');
@@ -63,7 +64,12 @@ function LazyRoute({ children }: { children: ReactNode }) {
 /** 第一次进站先看使用介绍，看过之后直接落到工作台 */
 function HomeGate() {
   const [seen] = useState(hasSeenIntro);
-  return seen ? <Home /> : <Navigate to="/intro" replace />;
+  if (!seen) return <Navigate to="/intro" replace />;
+  return (
+    <LazyRoute>
+      <HomePage />
+    </LazyRoute>
+  );
 }
 
 function App() {
@@ -78,7 +84,14 @@ function App() {
             {/* 简历上传入口固定在 /resume 页面内，不再全局挂右下角浮动按钮（会与 AI 助手入口重叠） */}
             <Routes>
               <Route path="/" element={<HomeGate />} />
-              <Route path="/intro" element={<Intro />} />
+              <Route
+                path="/intro"
+                element={
+                  <LazyRoute>
+                    <IntroPage />
+                  </LazyRoute>
+                }
+              />
 
               <Route
                 path="/core"
@@ -225,7 +238,14 @@ function App() {
                 }
               />
 
-              <Route path="/campus" element={<CampusIndex />} />
+              <Route
+                path="/campus"
+                element={
+                  <LazyRoute>
+                    <CampusIndex />
+                  </LazyRoute>
+                }
+              />
 
               <Route
                 path="/ai"
