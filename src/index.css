@@ -378,3 +378,42 @@ h1, h2, h3, h4, h5, h6 {
 @media (min-width: 640px) {
   .campus-typo .sm\:text-4xl { font-size: 3rem; line-height: 1; }
 }
+
+/* ===== 无障碍：文字对比度兜底（WCAG AA 4.5:1） =====
+   历史页面大量直接写任意值色（text-[#777777] / text-[#afafaf] / text-[#58CC02] …），
+   这些颜色在白底、米白底上只有 1.5:1 ~ 4.4:1，Lighthouse 无障碍审计会逐条报「对比度不足」。
+   逐文件替换几十处成本高又容易漏，这里用同名选择器统一兜底：Tailwind 工具类位于
+   @layer utilities 之内，未分层的规则天然优先，所以不需要 !important。
+   想恢复原色，删掉这一段即可。
+
+   括号里是「白底对比度 → 新值白底对比度」。 */
+.text-\[\#777777\] { color: #5f5f5f; }   /* 4.48 → 6.39 正文次要文字 */
+.text-\[\#afafaf\] { color: #6b6b6b; }   /* 2.19 → 5.33 辅助说明 */
+.text-\[\#999999\] { color: #6b6b6b; }   /* 2.85 → 5.33 时间戳/说明 */
+.text-\[\#c4c4c4\] { color: #6b6b6b; }   /* 1.74 → 5.33 空态提示 */
+.text-\[\#58CC02\] { color: #2f7d00; }   /* 2.09 → 5.18 品牌绿用作文字时必须压暗 */
+.text-\[\#46A302\] { color: #2f7d00; }   /* 3.23 → 5.18 品牌绿的深色变体同样不达标 */
+.text-\[\#1CB0F6\] { color: #0b6f9e; }   /* 2.44 → 5.55 链接蓝 */
+.text-\[\#FF9600\] { color: #a15b00; }   /* 2.18 → 5.23 提醒橙 */
+.text-\[\#FFC800\] { color: #7a5c00; }   /* 1.55 → 6.25 荧光黄作文字几乎不可读 */
+.text-\[\#FF6B6B\] { color: #b42318; }   /* 2.78 → 6.57 错误红 */
+.text-\[\#b87935\] { color: #98602a; }   /* 3.61 → 5.20 暖棕标题 */
+.text-\[\#a66a2e\] { color: #98602a; }   /* 4.45 → 5.20 暖棕链接 */
+.text-\[\#e5e5e5\] { color: #6b6b6b; }   /* 1.24 → 5.33 打卡日历里「未来日期」的日期数字 */
+.placeholder\:text-\[\#afafaf\]::placeholder { color: #6b6b6b; }
+.placeholder\:text-\[\#c4c4c4\]::placeholder { color: #6b6b6b; }
+
+/* Tailwind 默认色阶里同样有几个不达标的浅灰（多见于空状态说明和图标） */
+.text-gray-400 { color: #6b6b6b; }   /* 2.54 → 5.33 */
+.text-stone-400 { color: #6b6b6b; }  /* 2.47 → 5.33 */
+
+/* 品牌绿底 + 白字：白字在 #58CC02 上只有 2.09:1，把这类「实心按钮」的底色压到
+   #3a7f00（白字 4.98:1）。只命中同时带 text-white 的元素，纯色块 / 进度条 / 图标
+   仍然是原本的 #58CC02，视觉风格不受影响。其余几个亮色同样处理。 */
+.bg-\[\#58CC02\].text-white { background-color: #3a7f00; }
+.bg-\[\#58CC02\].text-white.border-b-\[\#46A302\] { border-bottom-color: #2b5f00; }
+.bg-\[\#1CB0F6\].text-white { background-color: #0b6f9e; }
+.bg-\[\#FF9600\].text-white { background-color: #a15b00; }
+.bg-\[\#FFC800\].text-white { background-color: #8a5f00; }
+.bg-\[\#CE82FF\].text-white { background-color: #6b21a8; }
+.bg-\[\#FF4B4B\].text-white { background-color: #b42318; }
