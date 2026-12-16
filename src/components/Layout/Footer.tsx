@@ -8,11 +8,11 @@ export function Footer() {
           <div className="flex items-center gap-3">
             <Logo size={32} />
             <div>
-              <p className="font-extrabold text-lg text-[#58CC02]">InterviewFlash</p>
-              <p className="text-sm text-[#afafaf] font-bold">前端面试备考记忆卡片</p>
+              <p className="font-extrabold text-lg text-[#328100]">InterviewFlash</p>
+              <p className="text-sm text-[#6b6b6b] font-bold">前端面试备考记忆卡片</p>
             </div>
           </div>
-          <p className="text-sm text-[#afafaf] font-bold">
+          <p className="text-sm text-[#6b6b6b] font-bold">
             专注为你的秋招、春招、面试提供面试准备方案！
           </p>
         </div>

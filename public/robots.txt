@@ -2,11 +2,13 @@ User-agent: *
 Allow: /
 
 # 工具页 / 本地态 / 对话态 / 演示页，不作为公开落地页收录
+# 注意：robots 是前缀匹配，写成 /interview 会把公开分享页 /interviews/:shareId 一起挡掉，
+# 所以这里必须带尾斜杠，只屏蔽私有详情页。
 Disallow: /custom
 Disallow: /favorites
 Disallow: /planner
 Disallow: /resume
-Disallow: /interview
+Disallow: /interview/
 Disallow: /campus
 Disallow: /ai
 Disallow: /rjsf
