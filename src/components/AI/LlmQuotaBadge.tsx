@@ -92,7 +92,7 @@ export function LlmQuotaBadge({
             重置今日额度
           </button>
         )}
-        {resetMessage && <p className="text-[11px] font-semibold text-[#58CC02]">{resetMessage}</p>}
+        {resetMessage && <p className="text-[11px] font-semibold text-[#328100]">{resetMessage}</p>}
         {resetError && <p className="text-[11px] font-semibold text-[#FF4B4B]">{resetError}</p>}
       </div>
     );
@@ -132,7 +132,7 @@ export function LlmQuotaBadge({
           重置今日额度
         </button>
       )}
-      {resetMessage && <p className="text-[11px] font-semibold text-[#58CC02]">{resetMessage}</p>}
+      {resetMessage && <p className="text-[11px] font-semibold text-[#328100]">{resetMessage}</p>}
       {resetError && <p className="text-[11px] font-semibold text-[#FF4B4B]">{resetError}</p>}
     </div>
   );

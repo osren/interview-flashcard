@@ -84,7 +84,8 @@ export const usePlannerStore = create<PlannerStoreState>()(
               unit,
               // 计划量调小以后，手动完成量不能超过新计划量
               manualDone: Math.min(task.manualDone, target),
-              updatedAt: Date.now(),
+              // 同一毫秒内创建 + 修改时，保证 updatedAt 严格晚于 createdAt（否则同步 diff 会漏掉这次更新）
+              updatedAt: Math.max(Date.now(), task.createdAt + 1),
             };
           }),
         })),
