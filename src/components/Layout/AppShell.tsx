@@ -150,7 +150,7 @@ export function AppShell({ children }: AppShellProps) {
       {navGroups.map((group) => (
         <div key={group.title}>
           {!compact && (
-            <div className="px-3 font-extrabold uppercase tracking-wider text-[#afafaf] mb-[clamp(1px,0.7vh,8px)] text-[clamp(9.5px,1.1vh,11px)]">
+            <div className="px-3 font-extrabold uppercase tracking-wider text-[#6b6b6b] mb-[clamp(1px,0.7vh,8px)] text-[clamp(9.5px,1.1vh,11px)]">
               {group.title}
             </div>
           )}
@@ -310,7 +310,7 @@ export function AppShell({ children }: AppShellProps) {
             className="group-hover:scale-105 transition-transform flex-shrink-0"
           />
           {!compact && (
-            <span className="font-extrabold text-lg text-[#58CC02] tracking-tight truncate">
+            <span className="font-extrabold text-lg text-[#328100] tracking-tight truncate">
               InterviewFlash
             </span>
           )}
@@ -336,7 +336,7 @@ export function AppShell({ children }: AppShellProps) {
         <button
           type="button"
           onClick={() => setCollapsed((value) => !value)}
-          className="absolute -right-3 top-20 w-6 h-6 rounded-full bg-white border-2 border-[#e5e5e5] text-[#777777] flex items-center justify-center hover:border-[#58CC02] hover:text-[#58CC02] shadow-sm"
+          className="absolute -right-3 top-20 w-6 h-6 rounded-full bg-white border-2 border-[#e5e5e5] text-[#777777] flex items-center justify-center hover:border-[#58CC02] hover:text-[#328100] shadow-sm"
           title={collapsed ? '展开侧边栏' : '收起侧边栏'}
         >
           {collapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
@@ -363,7 +363,7 @@ export function AppShell({ children }: AppShellProps) {
               className="lg:hidden fixed inset-y-0 left-0 z-50 w-[260px] bg-white border-r-2 border-[#e5e5e5] flex flex-col overflow-hidden shadow-xl"
             >
               <div className="flex-shrink-0 flex items-center justify-between px-4 py-3 border-b-2 border-[#e5e5e5]">
-                <span className="font-extrabold text-[#58CC02]">菜单</span>
+                <span className="font-extrabold text-[#328100]">菜单</span>
                 <button
                   type="button"
                   onClick={() => setMobileOpen(false)}
@@ -399,7 +399,7 @@ export function AppShell({ children }: AppShellProps) {
           </button>
           <Link to="/" className="flex items-center gap-2">
             <Logo size={32} />
-            <span className="font-extrabold text-lg text-[#58CC02]">InterviewFlash</span>
+            <span className="font-extrabold text-lg text-[#328100]">InterviewFlash</span>
           </Link>
           <div className="w-10" />
         </header>
