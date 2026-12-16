@@ -48,9 +48,10 @@ export function HeroDeck() {
           <span className="text-[12px] font-extrabold text-[#afafaf]">第 12 张</span>
         </div>
 
-        <h4 className="mt-4 text-[19px] font-extrabold leading-snug text-[#3c3c3c]">
+        {/* 这些都是「示意图里的假卡片」，不是文档标题，用 p 避免打断标题层级 */}
+        <p className="mt-4 text-[19px] font-extrabold leading-snug text-[#3c3c3c]">
           HTTP 缓存有哪几种，分别拦在哪一层？
-        </h4>
+        </p>
 
         <div className="mt-3 space-y-2 border-t-2 border-dashed border-[#e5e5e5] pt-3">
           <p className="text-[14px] font-bold leading-relaxed text-[#777777]">
@@ -181,9 +182,9 @@ export function InterviewArt() {
             字节 · 前端 · 一面
           </span>
         </div>
-        <h5 className="mt-2 text-[13px] font-extrabold text-[#3c3c3c]">
+        <p className="mt-2 text-[13px] font-extrabold text-[#3c3c3c]">
           1. 项目里最难的地方是什么？
-        </h5>
+        </p>
         <ul className="mt-1.5 space-y-1 text-[12px] font-bold leading-relaxed text-[#777777]">
           <li>
             <strong className="text-[#3c3c3c]">难点定位：</strong>告警量大，误报吞掉真故障。
@@ -207,9 +208,9 @@ export function FollowUpArt() {
   return (
     <ArtFrame>
       <div className="flex items-start justify-between gap-2">
-        <h5 className="text-[13px] font-extrabold leading-snug text-[#3c3c3c]">
+        <p className="text-[13px] font-extrabold leading-snug text-[#3c3c3c]">
           JS 怎么形成闭包的？
-        </h5>
+        </p>
         <span className="shrink-0 rounded-lg bg-[#fff7dc] px-1.5 py-0.5 text-[10px] font-extrabold text-[#e5b800]">
           收藏
         </span>
