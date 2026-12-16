@@ -1,7 +1,4 @@
-import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-
-GlobalWorkerOptions.workerSrc = pdfWorker;
 
 function dataUrlToUint8Array(dataUrl: string): Uint8Array {
   const base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
@@ -30,6 +27,9 @@ function isLikelyHeading(text: string): boolean {
 /**
  * Extract plain text from a PDF data URL (base64) or raw ArrayBuffer.
  * Returns basic structured Markdown with headings for likely section titles.
+ *
+ * pdfjs-dist 约 470 kB（原始体积），只有真的解析简历 PDF 时才需要。
+ * 这里按需动态加载，避免面经详情页 / 收藏页把 pdfjs 塞进首屏。
  */
 export async function extractPdfText(
   source: string | ArrayBuffer | Uint8Array
@@ -41,7 +41,10 @@ export async function extractPdfText(
         ? new Uint8Array(source)
         : source;
 
-  const loadingTask = getDocument({ data, useSystemFonts: true });
+  const pdfjs = await import('pdfjs-dist');
+  pdfjs.GlobalWorkerOptions.workerSrc = pdfWorker;
+
+  const loadingTask = pdfjs.getDocument({ data, useSystemFonts: true });
   const pdf = await loadingTask.promise;
   const lines: string[] = [];
 

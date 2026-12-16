@@ -23,7 +23,9 @@ export default defineConfig({
           if (id.includes('@uiw/react-md-editor')) return 'vendor-mdeditor';
           if (id.includes('@uiw/react-markdown-preview')) return 'vendor-mdpreview';
           if (id.includes('xlsx')) return 'vendor-xlsx';
-          if (id.includes('pdfjs-dist')) return 'vendor-pdfjs';
+          // pdfjs 的 `?url` worker 引用只是个字符串，别把它并进 vendor-pdfjs，
+          // 否则任何静态 import 这个字符串的模块都会连带把 483 kB 的 pdfjs 拉进首屏。
+          if (id.includes('pdfjs-dist') && !id.includes('?url')) return 'vendor-pdfjs';
           if (id.includes('@supabase')) return 'vendor-supabase';
           if (id.includes('recharts')) return 'vendor-recharts';
         },
