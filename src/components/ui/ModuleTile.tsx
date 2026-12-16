@@ -15,13 +15,15 @@ interface ModuleTileProps {
   className?: string;
 }
 
+// bg/border 是卡片图标用的品牌色，solid/solidBorder 是「按钮底色 + 底部阴影」：
+// 白字要压到 4.5:1 以上，亮色本身做不到，所以按钮单独用同色系的深色版。
 const DUO_COLORS = [
-  { bg: '#58CC02', border: '#46A302' },
-  { bg: '#1CB0F6', border: '#1899D6' },
-  { bg: '#FFC800', border: '#E5B800' },
-  { bg: '#CE82FF', border: '#A855F7' },
-  { bg: '#FF9600', border: '#E08600' },
-  { bg: '#FF4B4B', border: '#EA2B2B' },
+  { bg: '#58CC02', border: '#46A302', solid: '#3a7f00', solidBorder: '#2b5f00' },
+  { bg: '#1CB0F6', border: '#1899D6', solid: '#0b6f9e', solidBorder: '#085a80' },
+  { bg: '#FFC800', border: '#E5B800', solid: '#8a5f00', solidBorder: '#6b4a00' },
+  { bg: '#CE82FF', border: '#A855F7', solid: '#6b21a8', solidBorder: '#4c1580' },
+  { bg: '#FF9600', border: '#E08600', solid: '#a15b00', solidBorder: '#7d4700' },
+  { bg: '#FF4B4B', border: '#EA2B2B', solid: '#b42318', solidBorder: '#8c1a12' },
 ];
 
 export function ModuleTile({
@@ -66,7 +68,7 @@ export function ModuleTile({
             <div className="mt-4">
               <span
                 className="inline-block w-full text-center py-3.5 rounded-xl text-base font-extrabold text-white border-b-4 transition-all group-hover:brightness-105"
-                style={{ backgroundColor: color.bg, borderBottomColor: color.border }}
+                style={{ backgroundColor: color.solid, borderBottomColor: color.solidBorder }}
               >
                 {actionLabel}
               </span>
