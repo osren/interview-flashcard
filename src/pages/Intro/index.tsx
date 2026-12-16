@@ -160,12 +160,15 @@ export function Intro() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 sm:px-6">
+      {/* AppShell 已经提供了 <main> 地标，这里用 div，避免一个页面出现两个 main */}
+      <div className="mx-auto max-w-5xl px-4 sm:px-6">
         {/* 封面 */}
         <section className="border-b-2 border-[#f0f0f0] py-12 sm:py-20">
           <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
             <motion.div
-              initial={reduceMotion ? false : { opacity: 0, y: 20 }}
+              // 首屏标题/正文不做透明度入场：LCP 元素就在这里，
+              // 从 opacity 0 开始等于把 LCP 推到动画结束之后
+              initial={false}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
             >
@@ -207,7 +210,7 @@ export function Intro() {
             </motion.div>
 
             <motion.div
-              initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }}
+              initial={false}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.55, delay: 0.08 }}
               className="px-2 sm:px-6"
@@ -338,7 +341,7 @@ export function Intro() {
             </div>
           </div>
         </section>
-      </main>
+      </div>
 
       <footer className="border-t-2 border-[#e5e5e5] bg-[#fafafa]">
         <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-4 py-6 sm:flex-row sm:px-6">
