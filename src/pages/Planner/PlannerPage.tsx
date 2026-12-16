@@ -312,6 +312,7 @@ function DaySection({
                 if (event.key === 'Enter') submit();
                 if (event.key === 'Escape') setOpen(false);
               }}
+              aria-label="计划标题"
               placeholder="要做什么"
               className="min-w-0 flex-1 bg-transparent text-[15px] font-semibold text-[#3c3c3c] outline-none placeholder:text-[#c4c4c4]"
             />
@@ -319,6 +320,7 @@ function DaySection({
               value={target}
               onChange={(event) => setTarget(event.target.value)}
               inputMode="numeric"
+              aria-label="计划量"
               className="w-12 rounded-lg border-2 border-[#eeeeee] px-2 py-1 text-center text-[14px] font-bold text-[#3c3c3c] outline-none"
             />
             <button
@@ -447,7 +449,8 @@ export function PlannerPage() {
           <div
             className="rounded-xl px-3 py-1.5 text-[15px] font-extrabold"
             style={{
-              color: percent >= 100 ? '#58CC02' : '#1CB0F6',
+              // 文字色压深一档，浅底上才够 4.5:1 对比度（原来 2.1 / 2.4）
+              color: percent >= 100 ? '#2f7d00' : '#0b6f9e',
               background: percent >= 100 ? '#f0fdf4' : '#eff8ff',
             }}
           >
@@ -540,6 +543,7 @@ export function PlannerPage() {
           <Sparkles size={15} className="text-[#1CB0F6]" />
           <span className="text-[15px] font-extrabold text-[#3c3c3c]">加一条计划</span>
           <select
+            aria-label="计划日期"
             value={draftDate}
             onChange={(event) => setDraftDate(event.target.value)}
             className="ml-auto rounded-lg border-2 border-[#eeeeee] px-2 py-1 text-[13px] font-bold text-[#777777] outline-none"
@@ -554,6 +558,7 @@ export function PlannerPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           <input
+            aria-label="计划标题"
             value={draftTitle}
             onChange={(event) => setDraftTitle(event.target.value)}
             onKeyDown={(event) => {
@@ -563,6 +568,7 @@ export function PlannerPage() {
             className="min-w-[180px] flex-1 rounded-xl border-2 border-[#eeeeee] px-3 py-2 text-[15px] font-semibold text-[#3c3c3c] outline-none focus:border-[#1CB0F6]"
           />
           <input
+            aria-label="计划量"
             value={draftTarget}
             onChange={(event) => setDraftTarget(event.target.value)}
             inputMode="numeric"
