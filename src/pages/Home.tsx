@@ -1,18 +1,19 @@
 import { useCardStore } from '@/store';
 import { useProjectStore } from '@/store/useProjectStore';
-import { CORE_TOTAL_CARD_COUNT, coreChapters, loadAllCoreCards } from '@/data/core';
-import { BACKEND_TOTAL_CARD_COUNT, backendChapters, loadAllBackendCards } from '@/data/backend';
-import { PROJECT_TOTAL_CARD_COUNT, projectChapters, loadAllProjectCards } from '@/data/projects';
-import { mpxCards, mpxChapters } from '@/data/mpx/mpx';
+import { CORE_TOTAL_CARD_COUNT, coreChapters } from '@/data/core';
+import { BACKEND_TOTAL_CARD_COUNT, backendChapters } from '@/data/backend';
+import { PROJECT_TOTAL_CARD_COUNT, projectChapters } from '@/data/projects';
+// 只取计数常量：首页不需要 mpx 的全量题库（那会把几份指南 Markdown 一起拉下来）
+import { MPX_CHAPTER_COUNT, MPX_TOTAL_CARD_COUNT } from '@/data/mpx/counts';
 import { handbookGroups, handbookItems } from '@/data/llm-handbook';
-import { isRemembered, resolveCardStatus } from '@/utils/cardStatus';
+import { isRemembered } from '@/utils/cardStatus';
 import { motion } from 'framer-motion';
 import { Progress, ModuleTile } from '@/components/ui';
 import { StreakCalendar } from '@/components/Streak';
 import { WeeklyPlanCard } from '@/components/Planner/WeeklyPlanCard';
 import { Logo } from '@/components/Layout/Logo';
 import { BookOpen, Rocket, Briefcase, Bot, Sparkles, FileJson, Server } from 'lucide-react';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useIsOwner } from '@/lib/owner';
 
 interface HomeModule {
@@ -52,8 +53,8 @@ const modules: HomeModule[] = [
     icon: <Rocket size={28} strokeWidth={2.5} />,
     title: 'MPX 专项',
     description: '滴滴小程序框架 MPX 语法、架构、工程化',
-    cardCount: mpxCards.length,
-    chapters: mpxChapters.length,
+    cardCount: MPX_TOTAL_CARD_COUNT,
+    chapters: MPX_CHAPTER_COUNT,
     ownerOnly: true,
   },
   {
@@ -91,7 +92,7 @@ const modules: HomeModule[] = [
 
 const features = [
   { icon: '🔄', title: '卡片翻转', desc: '点击翻转，即时查看答案', color: '#58CC02' },
-  { icon: '📊', title: '进度追踪', desc: '记录每张卡的记住状态', color: '#1CB0F6' },
+  { icon: '📊', title: '进度跟踪', desc: '记录每张卡的记住状态', color: '#1CB0F6' },
   { icon: '🔍', title: '智能筛选', desc: '按章节 / 难度精准过滤', color: '#FFC800' },
   { icon: '⭐', title: '收藏重点', desc: '标记高频考点随时复习', color: '#CE82FF' },
 ];
@@ -101,90 +102,48 @@ export function Home() {
   const customProjects = useProjectStore((state) => state.customProjects);
   const projectCustomCards = customCards.filter((c) => c.module === 'projects').length;
   const cardStatuses = useCardStore((state) => state.cardStatuses);
-  const [loadedCardIds, setLoadedCardIds] = useState<string[]>([]);
-  const [isLoadingFull, setIsLoadingFull] = useState(false);
   const isOwner = useIsOwner();
 
   const visibleModules = modules.filter((module) => !module.ownerOnly);
 
-  // 🚀 优化：延迟加载全量卡片数据
-  useEffect(() => {
-    let cancelled = false;
-
-    // 延迟 1 秒后加载完整数据（用户可能已经跳转到其他页面）
-    const timer = setTimeout(() => {
-      setIsLoadingFull(true);
-      void Promise.all([
-        loadAllCoreCards(),
-        ...(isOwner ? [loadAllProjectCards()] : []),
-        loadAllBackendCards(),
-      ]).then(([core, projects, backend]) => {
-        if (cancelled) return;
-        const staticCards = [...core, ...projects, ...backend, ...(isOwner ? mpxCards : [])];
-        setLoadedCardIds(staticCards.map((c) => c.id));
-        setIsLoadingFull(false);
-      });
-    }, 1000);
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [isOwner]);
-
-  const allCardIds = useMemo(
-    () => [...loadedCardIds, ...customCards.map((c) => c.id)],
-    [loadedCardIds, customCards]
+  // 总题量用各模块的常量相加即可，不必把全量题库下载下来数一遍：
+  // 之前这里在挂载 1s 后 loadAll*Cards()，会把 core/backend/projects/mpx 的全部卡片
+  // （首屏用不上的上百 KB）在首页拉一遍，Lighthouse 里记成了「未使用 JS」。
+  const totalCards = useMemo(
+    () =>
+      CORE_TOTAL_CARD_COUNT +
+      BACKEND_TOTAL_CARD_COUNT +
+      (isOwner ? PROJECT_TOTAL_CARD_COUNT : 0) +
+      (isOwner ? MPX_TOTAL_CARD_COUNT : 0) +
+      customCards.length,
+    [customCards.length, isOwner]
   );
 
-  const estimatedTotal =
-    CORE_TOTAL_CARD_COUNT +
-    BACKEND_TOTAL_CARD_COUNT +
-    (isOwner ? PROJECT_TOTAL_CARD_COUNT : 0) +
-    (isOwner ? mpxCards.length : 0) +
-    customCards.length;
-  
-  // 🚀 优化：使用 localStorage 缓存快速计算进度（避免全量遍历）
-  const cachedRemembered = useMemo(() => {
-    return Object.keys(cardStatuses).filter((id) =>
-      isRemembered(cardStatuses[id])
-    ).length;
-  }, [cardStatuses]);
-  
-  const totalCards = loadedCardIds.length > 0 ? allCardIds.length : estimatedTotal;
-  const totalRemembered = loadedCardIds.length > 0 
-    ? allCardIds.filter((id) => isRemembered(resolveCardStatus(id, cardStatuses))).length
-    : cachedRemembered;
+  // 进度直接用本地状态算：记住的卡片 id 都在 cardStatuses 里，不必知道题库全集
+  const totalRemembered = useMemo(
+    () => Object.keys(cardStatuses).filter((id) => isRemembered(cardStatuses[id])).length,
+    [cardStatuses]
+  );
+
   const percentage = totalCards > 0 ? Math.round((totalRemembered / totalCards) * 100) : 0;
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
       <section className="text-center mb-10">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="flex justify-center mb-6"
-        >
+        {/* 首屏三块不做入场动画：framer-motion 的 initial={{opacity: 0}} 会让
+            标题/副标题晚一帧才可见，Lighthouse 的 LCP 元素恰好就是它们，
+            直接以最终状态渲染能把 LCP 提前到首次提交的时刻 */}
+        <div className="flex justify-center mb-6">
           <Logo size={80} className="animate-float" />
-        </motion.div>
+        </div>
 
-        <motion.h1
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="text-4xl sm:text-5xl font-extrabold text-[#3c3c3c] mb-4"
-        >
+        <h1 className="text-4xl sm:text-5xl font-extrabold text-[#3c3c3c] mb-4">
           准备好面试了吗？
-        </motion.h1>
+        </h1>
 
-        <motion.p
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.15 }}
-          className="text-lg sm:text-xl text-[#777777] font-semibold max-w-md mx-auto mb-6"
-        >
+        <p className="text-lg sm:text-xl text-[#777777] font-semibold max-w-md mx-auto mb-6">
           翻转卡片，追踪进度，每天进步一点点
-        </motion.p>
+        </p>
       </section>
 
       <div className="grid md:grid-cols-2 gap-4 mb-10 items-stretch">
