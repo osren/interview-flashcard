@@ -52,7 +52,7 @@ function InterviewOutline({ items }: { items: OutlineItem[] }) {
       <div className="mb-3 flex items-center gap-2 text-sm font-bold text-stone-800">
         <List size={16} className="text-[#b87935]" />
         文档大纲
-        <span className="ml-auto text-[11px] font-medium text-stone-400">H1–H4</span>
+        <span className="ml-auto text-[11px] font-medium text-stone-500">H1–H4</span>
       </div>
       {items.length ? (
         <nav aria-label="Markdown 文档大纲" className="max-h-[40vh] space-y-0.5 overflow-y-auto pr-1">
@@ -70,7 +70,7 @@ function InterviewOutline({ items }: { items: OutlineItem[] }) {
           ))}
         </nav>
       ) : (
-        <p className="text-xs leading-5 text-stone-400">文档中添加 #、##、### 或 #### 标题后，大纲会自动生成。</p>
+        <p className="text-xs leading-5 text-stone-500">文档中添加 #、##、### 或 #### 标题后，大纲会自动生成。</p>
       )}
     </section>
   );
@@ -132,7 +132,7 @@ function QuestionTracker({
           return (
             <div key={item.id} className="rounded-xl border border-stone-100 bg-stone-50/70 px-3 py-2.5">
               <div className="flex items-start gap-2">
-                <span className="mt-0.5 w-4 shrink-0 text-[11px] font-bold text-stone-400">{index + 1}</span>
+                <span className="mt-0.5 w-4 shrink-0 text-[11px] font-bold text-stone-500">{index + 1}</span>
                 <p className="min-w-0 flex-1 text-xs leading-5 text-stone-700">{item.question}</p>
                 <button
                   type="button"
@@ -149,7 +149,7 @@ function QuestionTracker({
                     key={option}
                     type="button"
                     onClick={() => onSetMastery(item.id, level === option ? null : option)}
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold transition ${level === option ? MASTERY_STYLE[option] : 'border-stone-200 bg-white text-stone-400 hover:border-stone-300 hover:text-stone-600'}`}
+                    className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold transition ${level === option ? MASTERY_STYLE[option] : 'border-stone-200 bg-white text-stone-500 hover:border-stone-300 hover:text-stone-600'}`}
                   >
                     {MASTERY_LABELS[option]}
                   </button>
@@ -290,14 +290,14 @@ function InterviewAiPanel({
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600"><Sparkles size={16} /></div>
             <div className="min-w-0 flex-1">
               <h2 className="text-sm font-bold text-stone-800">AI 面经问答</h2>
-              <p className="text-[11px] text-stone-400">回答会参考当前笔记</p>
+              <p className="text-[11px] text-stone-500">回答会参考当前笔记</p>
             </div>
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label="隐藏 AI 面经问答"
               title="隐藏"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-stone-400 transition hover:bg-stone-100 hover:text-stone-600"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-stone-500 transition hover:bg-stone-100 hover:text-stone-600"
             >
               <ChevronDown size={16} strokeWidth={2.5} />
             </button>
@@ -321,13 +321,13 @@ function InterviewAiPanel({
                       type="button"
                       onClick={() => handleInsertIntoDoc(index)}
                       disabled={applied.includes(index)}
-                      className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-bold text-violet-600 transition hover:bg-violet-100 disabled:text-stone-400 disabled:hover:bg-transparent"
+                      className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-bold text-violet-600 transition hover:bg-violet-100 disabled:text-stone-500 disabled:hover:bg-transparent"
                     >
                       <FilePlus2 size={11} />
                       {applied.includes(index) ? '已写入面经' : '写入面经'}
                     </button>
                     {inserted?.index === index && (
-                      <span className="text-stone-400">
+                      <span className="text-stone-500">
                         已写入{inserted.anchorTitle ? `「${inserted.anchorTitle}」下方` : '文末补充问答'}
                         <button type="button" onClick={handleUndoInsert} className="ml-1.5 font-bold text-stone-500 underline decoration-dotted">
                           撤销
@@ -346,10 +346,10 @@ function InterviewAiPanel({
         </div>
         <form onSubmit={(event) => void ask(event)} className="border-t border-stone-100 p-3">
           <div className="flex items-end gap-2 rounded-xl border border-stone-200 bg-stone-50 p-2 focus-within:border-violet-300">
-            <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void ask(); } }} rows={2} maxLength={2000} placeholder={canUseAi ? '输入问题，Enter 发送' : '登录并确认 AI 额度后即可提问'} className="min-h-10 flex-1 resize-none bg-transparent px-1 py-1 text-xs leading-5 text-stone-700 outline-none placeholder:text-stone-400" />
+            <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void ask(); } }} rows={2} maxLength={2000} placeholder={canUseAi ? '输入问题，Enter 发送' : '登录并确认 AI 额度后即可提问'} className="min-h-10 flex-1 resize-none bg-transparent px-1 py-1 text-xs leading-5 text-stone-700 outline-none placeholder:text-stone-500" />
             <button type="submit" disabled={!draft.trim() || isStreaming || !canUseAi} aria-label="发送问题" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-600 text-white transition hover:bg-violet-700 disabled:bg-stone-300"><span className="sr-only">发送</span>{isStreaming ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}</button>
           </div>
-          <div className="mt-2 flex items-center justify-between text-[10px] text-stone-400"><span className="inline-flex items-center gap-1"><MessageCircle size={11} />仅供复习参考</span><span>{draft.length}/2000</span></div>
+          <div className="mt-2 flex items-center justify-between text-[10px] text-stone-500"><span className="inline-flex items-center gap-1"><MessageCircle size={11} />仅供复习参考</span><span>{draft.length}/2000</span></div>
         </form>
       </section>
     </>
@@ -525,8 +525,8 @@ export function InterviewDetail() {
       <div className="min-h-screen app-bg px-4 py-16">
         <div className="mx-auto max-w-xl rounded-3xl border border-stone-200 bg-white p-10 text-center shadow-sm">
           <FileText className="mx-auto mb-4 text-stone-300" size={36} />
-          <p className="font-semibold text-stone-700">没有找到这份面经</p>
-          <button onClick={() => navigate('/interview')} className="mt-5 text-sm font-semibold text-[#3182ce] hover:underline">
+          <h1 className="text-lg font-semibold text-stone-700">没有找到这份面经</h1>
+          <button onClick={() => navigate('/interview')} className="mt-5 text-sm font-semibold text-[#2b6cb0] hover:underline">
             返回面经列表
           </button>
         </div>
@@ -549,7 +549,7 @@ export function InterviewDetail() {
           </button>
           <span className="hidden h-6 w-px bg-stone-300 sm:block" />
           <div className="min-w-0 flex-1">
-            <div className="truncate text-xs font-medium text-stone-400">{company.name} / {department.name}</div>
+            <div className="truncate text-xs font-medium text-stone-500">{company.name} / {department.name}</div>
             <input
               aria-label="场次名称"
               value={sessionName}
@@ -560,7 +560,7 @@ export function InterviewDetail() {
             />
           </div>
           <div className="hidden items-center gap-2 md:flex">
-            <CalendarDays size={15} className="text-stone-400" />
+            <CalendarDays size={15} className="text-stone-500" />
             <input
               aria-label="面试日期"
               type="date"
@@ -599,6 +599,7 @@ export function InterviewDetail() {
             <div className="flex items-center gap-2">
               <button
                 onClick={handleExport}
+                aria-label="导出 Markdown"
                 className="inline-flex h-10 items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 text-sm font-semibold text-stone-600 transition hover:border-stone-300 hover:text-stone-900"
                 title="导出 Markdown"
               >
@@ -607,6 +608,7 @@ export function InterviewDetail() {
               </button>
               <button
                 onClick={() => setShareOpen(true)}
+                aria-label="分享这场面经"
                 className="inline-flex h-10 items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 text-sm font-semibold text-stone-600 transition hover:border-[#d8bd97] hover:text-[#98602a]"
                 title="把这场面经发布成公开共享内容"
               >
@@ -666,7 +668,7 @@ export function InterviewDetail() {
             <span className="inline-flex items-center gap-1.5"><CalendarDays size={14} />{formatDate(session.date)}</span>
             <span className="inline-flex items-center gap-1.5"><FileText size={14} />{headingCount} 个标题</span>
             <span>{wordCount.toLocaleString('zh-CN')} 个字符</span>
-            <span className="ml-auto inline-flex items-center gap-1.5 text-stone-400">
+            <span className="ml-auto inline-flex items-center gap-1.5 text-stone-500">
               <span className={`h-1.5 w-1.5 rounded-full ${isDirty ? 'bg-amber-400' : 'bg-emerald-500'}`} />
               {isDirty ? '有未保存修改' : '已保存到本机'}
             </span>
@@ -715,7 +717,7 @@ export function InterviewDetail() {
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 px-4 py-3 sm:px-5">
                 <div>
                   <div className="text-sm font-bold text-stone-800">Markdown 编辑</div>
-                  <div className="mt-0.5 text-xs text-stone-400">左侧编辑，右侧实时预览；保存后在各次访问间保留。</div>
+                  <div className="mt-0.5 text-xs text-stone-500">左侧编辑，右侧实时预览；保存后在各次访问间保留。</div>
                 </div>
                 <button
                   onClick={() => fileInputRef.current?.click()}
@@ -819,7 +821,7 @@ export function InterviewDetail() {
             <div className="text-xs font-bold uppercase tracking-[0.16em] text-[#9a6a34]">建议结构</div>
             <p className="mt-3 text-sm leading-6 text-stone-600">用标题组织面试概览、技术问题、项目追问和复盘行动。文档可以持续补充，不必受固定题卡格式限制。</p>
           </div>
-          <div className="rounded-2xl border border-stone-200/80 bg-white/60 p-4 text-xs leading-5 text-stone-400">
+          <div className="rounded-2xl border border-stone-200/80 bg-white/60 p-4 text-xs leading-5 text-stone-500">
             内容自动保存在当前浏览器。导出 Markdown 可作为备份或迁移到其他工具。
           </div>
         </aside>
