@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, createContext, useContext, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '@/components/Auth';
 import { isSupabaseConfigured } from '@/lib/supabase/client';
 import { fetchCampusJobCatalog } from '@/lib/supabase/campus-job-catalog';
@@ -49,6 +50,9 @@ export function useCampusJobSyncContext(): CampusJobSyncContextValue {
 
 function useCampusJobSync(): CampusJobSyncContextValue {
   const { user, loading: authLoading, configured } = useAuth();
+  const location = useLocation();
+  // 秋招岗位数据只在这几个页面消费，其他页面不必为它付两次 Supabase 往返
+  const campusRoute = /^\/(campus|planner|resume)(\/|$)/.test(location.pathname);
   const [status, setStatus] = useState<CampusJobSyncStatus>('idle');
   const [error, setError] = useState<string | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
@@ -181,6 +185,7 @@ function useCampusJobSync(): CampusJobSyncContextValue {
   );
 
   useEffect(() => {
+    if (!campusRoute) return;
     if (!configured || authLoading || !hydrated) {
       return;
     }
@@ -198,9 +203,10 @@ function useCampusJobSync(): CampusJobSyncContextValue {
     }
 
     void pullAndMerge(user.id);
-  }, [user?.id, configured, authLoading, hydrated, pullAndMerge]);
+  }, [campusRoute, user?.id, configured, authLoading, hydrated, pullAndMerge]);
 
   useEffect(() => {
+    if (!campusRoute) return;
     if (!configured || !user || authLoading || !hydrated) {
       return;
     }
@@ -232,7 +238,7 @@ function useCampusJobSync(): CampusJobSyncContextValue {
         pushTimerRef.current = null;
       }
     };
-  }, [user?.id, configured, authLoading, hydrated, schedulePush]);
+  }, [campusRoute, user?.id, configured, authLoading, hydrated, schedulePush]);
 
   return {
     status,

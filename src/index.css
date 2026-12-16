@@ -17,7 +17,7 @@
   --duo-yellow-dark: #e5b800;
   --duo-red: #ff4b4b;
   --duo-red-dark: #ea2b2b;
-  --duo-gray: #afafaf;
+  --duo-gray: #6b6b6b;
   --duo-gray-light: #e5e5e5;
   --duo-bg: #ffffff;
   --duo-bg-muted: #f7f7f7;
@@ -27,7 +27,7 @@
   --bg-muted: #f7f7f7;
   --text-primary: #4b4b4b;
   --text-secondary: #777777;
-  --text-muted: #afafaf;
+  --text-muted: #6b6b6b;
   --text-heading: #3c3c3c;
   --border-default: #e5e5e5;
   --border-strong: #d0d0d0;
@@ -248,6 +248,20 @@ h1, h2, h3, h4, h5, h6 {
 .interview-markdown h3,
 .interview-markdown h4 {
   scroll-margin-top: 7rem;
+}
+
+/*
+ * 长篇面经阅读：让浏览器跳过视口外段落的布局与绘制。
+ * 一篇面经动辄几千字 + 代码块，一次性排版会在移动端制造数条长任务；
+ * content-visibility 把「渲染」推迟到滚动接近时，首屏只排版可见部分。
+ * contain-intrinsic-size 的 auto 关键字会让浏览器记住上次真实尺寸，
+ * 回滚时不会二次跳动。
+ */
+@supports (content-visibility: auto) {
+  .interview-markdown > * {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 140px;
+  }
 }
 
 .markdown-image-viewer {
