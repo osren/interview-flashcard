@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/utils/cn';
 import { Logo } from '@/components/Layout/Logo';
 import { useAuth, LoginModal, ProfileModal, UserAvatar } from '@/components/Auth';
@@ -110,10 +109,7 @@ export function Header() {
                   {item.icon && <item.icon size={18} strokeWidth={2.5} />}
                   {item.label}
                   {active && (
-                    <motion.div
-                      layoutId="duo-nav-underline"
-                      className="absolute bottom-0 left-2 right-2 h-1 bg-[#58CC02] rounded-full"
-                    />
+                    <div className="absolute bottom-0 left-2 right-2 h-1 bg-[#58CC02] rounded-full" />
                   )}
                 </Link>
               );
@@ -134,10 +130,7 @@ export function Header() {
                 >
                   {item.label}
                   {active && (
-                    <motion.div
-                      layoutId="duo-nav-underline-md"
-                      className="absolute bottom-0 left-1 right-1 h-1 bg-[#58CC02] rounded-full"
-                    />
+                    <div className="absolute bottom-0 left-1 right-1 h-1 bg-[#58CC02] rounded-full" />
                   )}
                 </Link>
               );
@@ -166,14 +159,9 @@ export function Header() {
                     </span>
                   </button>
 
-                  <AnimatePresence>
-                    {userMenuOpen && (
-                      <motion.div
-                        initial={{ opacity: 0, y: -6, scale: 0.98 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: -6, scale: 0.98 }}
-                        transition={{ duration: 0.15 }}
-                        className="absolute right-0 top-full mt-2 w-48 rounded-2xl border-2 border-[#e5e5e5] border-b-4 border-b-[#d0d0d0] bg-white shadow-lg overflow-hidden z-50"
+                  {userMenuOpen && (
+                      <div
+                        className="if-pop-in absolute right-0 top-full mt-2 w-48 rounded-2xl border-2 border-[#e5e5e5] border-b-4 border-b-[#d0d0d0] bg-white shadow-lg overflow-hidden z-50"
                         role="menu"
                       >
                         <div className="px-3 py-2.5 border-b border-[#e5e5e5]">
@@ -198,9 +186,8 @@ export function Header() {
                           <LogOut size={16} />
                           退出登录
                         </button>
-                      </motion.div>
+                      </div>
                     )}
-                  </AnimatePresence>
                 </div>
               ) : (
                 <button
@@ -224,14 +211,8 @@ export function Header() {
         </div>
       </div>
 
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="lg:hidden border-t-2 border-[#e5e5e5] bg-white overflow-hidden"
-          >
+      {mobileOpen && (
+          <div className="if-fade-in lg:hidden border-t-2 border-[#e5e5e5] bg-white overflow-hidden">
             {user && (
               <div className="px-4 pt-4 space-y-2">
                 <div className="flex items-center gap-3 min-w-0">
@@ -286,9 +267,8 @@ export function Header() {
                 );
               })}
             </nav>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
 
       <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} />
       <ProfileModal

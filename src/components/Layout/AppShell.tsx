@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
 import {
   BookOpen,
   Briefcase,
@@ -345,22 +344,14 @@ export function AppShell({ children }: AppShellProps) {
       )}
 
       {/* Mobile drawer */}
-      <AnimatePresence>
-        {mobileOpen && (
+      {mobileOpen && (
           <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="lg:hidden fixed inset-0 z-50 bg-black/40"
+            <div
+              className="if-fade-in lg:hidden fixed inset-0 z-50 bg-black/40"
               onClick={() => setMobileOpen(false)}
             />
-            <motion.aside
-              initial={{ x: -280 }}
-              animate={{ x: 0 }}
-              exit={{ x: -280 }}
-              transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-              className="lg:hidden fixed inset-y-0 left-0 z-50 w-[260px] bg-white border-r-2 border-[#e5e5e5] flex flex-col overflow-hidden shadow-xl"
+            <aside
+              className="if-sheet-in lg:hidden fixed inset-y-0 left-0 z-50 w-[260px] bg-white border-r-2 border-[#e5e5e5] flex flex-col overflow-hidden shadow-xl"
             >
               <div className="flex-shrink-0 flex items-center justify-between px-4 py-3 border-b-2 border-[#e5e5e5]">
                 <span className="font-extrabold text-[#328100]">菜单</span>
@@ -374,10 +365,9 @@ export function AppShell({ children }: AppShellProps) {
                 </button>
               </div>
               {sidebarBody(false)}
-            </motion.aside>
+            </aside>
           </>
         )}
-      </AnimatePresence>
 
       {/* Main column */}
       <div
