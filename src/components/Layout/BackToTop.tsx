@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronUp } from 'lucide-react';
 
 const THRESHOLD = 400;
@@ -64,24 +63,18 @@ export function BackToTop() {
   };
 
   return (
-    <AnimatePresence>
+    <>
       {visible && (
-        <motion.button
+        <button
           type="button"
-          initial={{ scale: 0, opacity: 0, y: 16 }}
-          animate={{ scale: 1, opacity: 1, y: 0 }}
-          exit={{ scale: 0, opacity: 0, y: 16 }}
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.95 }}
-          transition={{ type: 'spring', damping: 25, stiffness: 300 }}
           onClick={handleClick}
           aria-label="回到顶部"
           title="回到顶部"
-          className="fixed right-4 bottom-5 sm:right-6 sm:bottom-6 z-40 flex h-12 w-12 items-center justify-center rounded-full border-b-4 border-[#46A302] bg-[#58CC02] shadow-lg transition-all hover:brightness-105 active:translate-y-[2px] active:border-b-2 sm:h-14 sm:w-14"
+          className="if-pop-in fixed right-4 bottom-5 sm:right-6 sm:bottom-6 z-40 flex h-12 w-12 items-center justify-center rounded-full border-b-4 border-[#46A302] bg-[#58CC02] shadow-lg transition-transform hover:scale-110 active:scale-95 active:translate-y-[2px] sm:h-14 sm:w-14"
         >
           <ChevronUp size={26} strokeWidth={2.5} className="text-white" />
-        </motion.button>
+        </button>
       )}
-    </AnimatePresence>
+    </>
   );
 }

@@ -1,6 +1,5 @@
 import { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { cn } from '@/utils/cn';
 import { Progress } from './Progress';
 import { Badge } from './Badge';
@@ -38,11 +37,7 @@ export function ChapterCard({
   const iconColor = ICON_COLORS[index % ICON_COLORS.length];
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.04, duration: 0.3 }}
-    >
+    <div className="if-rise-in" style={{ animationDelay: `${index * 40}ms` }}>
       <Link to={to} className="block group">
         <div className="surface-card overflow-hidden">
           <div className="p-5">
@@ -90,6 +85,6 @@ export function ChapterCard({
           </div>
         </div>
       </Link>
-    </motion.div>
+    </div>
   );
 }

@@ -1,6 +1,5 @@
 import { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { cn } from '@/utils/cn';
 
 interface ModuleTileProps {
@@ -39,11 +38,9 @@ export function ModuleTile({
   const color = DUO_COLORS[index % DUO_COLORS.length];
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.06, duration: 0.35 }}
-      className={className}
+    <div
+      className={cn('if-rise-in', className)}
+      style={{ animationDelay: `${index * 60}ms` }}
     >
       <Link to={to} className="block group h-full">
         <div className="surface-card h-full overflow-hidden">
@@ -76,6 +73,6 @@ export function ModuleTile({
           </div>
         </div>
       </Link>
-    </motion.div>
+    </div>
   );
 }

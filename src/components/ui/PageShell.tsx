@@ -1,5 +1,4 @@
 import { ReactNode } from 'react';
-import { motion } from 'framer-motion';
 import { cn } from '@/utils/cn';
 
 interface PageShellProps {
@@ -25,14 +24,15 @@ export function PageShell({
 }: PageShellProps) {
   return (
     <div className={cn('min-h-screen app-bg w-full', className)}>
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
-        className={cn('w-full py-8 px-4 sm:px-6 mx-auto', maxWidthMap[maxWidth], contentClassName)}
+      <div
+        className={cn(
+          'if-rise-in w-full py-8 px-4 sm:px-6 mx-auto',
+          maxWidthMap[maxWidth],
+          contentClassName
+        )}
       >
         {children}
-      </motion.div>
+      </div>
     </div>
   );
 }

@@ -16,10 +16,19 @@ export default defineConfig({
         manualChunks(id) {
           if (!id.includes('node_modules')) return;
 
-          // Only split self-contained heavy deps.
-          // Do NOT force-split react / antd / rjsf — that can load React as
-          // undefined when circular chunk edges evaluate (React.Component crash).
-          if (id.includes('framer-motion')) return 'vendor-motion';
+          // 只拆自包含的重包。react 必须显式归位：只要它落在某个 manualChunk 里，
+          // 那个 chunk 就会变成入口的静态依赖（之前是 vendor-motion，去掉后又变成
+          // vendor-mdpreview，994 kB），首屏反而更重。单独拆成 vendor-react 后，
+          // 入口只依赖它 + 自己的业务代码。
+          if (
+            id.includes('node_modules/react/') ||
+            id.includes('node_modules/react-dom/') ||
+            id.includes('node_modules/scheduler/')
+          ) {
+            return 'vendor-react';
+          }
+          // framer-motion 已不在首屏链路上（Layout / Home / 介绍页都换成了 CSS 动画），
+          // 不要再强拆成独立 chunk，交给 rollup 跟着需要它的懒加载页面走。
           if (id.includes('@uiw/react-md-editor')) return 'vendor-mdeditor';
           if (id.includes('@uiw/react-markdown-preview')) return 'vendor-mdpreview';
           if (id.includes('xlsx')) return 'vendor-xlsx';
