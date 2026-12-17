@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Flame, Check, Cloud, CloudOff } from 'lucide-react';
 import { useStreakStore } from '@/store/useStreakStore';
 import { useLearningSyncContext } from '@/hooks/useLearningSync';
@@ -120,11 +119,9 @@ export function StreakCalendar({ className }: StreakCalendarProps) {
   }, [weekDays]);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.22 }}
-      className={cn('surface-panel p-4 h-full flex flex-col', className)}
+    <div
+      className={cn('if-rise-in surface-panel p-4 h-full flex flex-col', className)}
+      style={{ animationDelay: '220ms' }}
     >
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="flex items-center gap-3 min-w-0">
@@ -308,6 +305,6 @@ export function StreakCalendar({ className }: StreakCalendarProps) {
           </div>
         </>
       )}
-    </motion.div>
+    </div>
   );
 }

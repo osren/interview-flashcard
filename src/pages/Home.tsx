@@ -7,7 +7,6 @@ import { PROJECT_TOTAL_CARD_COUNT, projectChapters } from '@/data/projects';
 import { MPX_CHAPTER_COUNT, MPX_TOTAL_CARD_COUNT } from '@/data/mpx/counts';
 import { handbookGroups, handbookItems } from '@/data/llm-handbook';
 import { isRemembered } from '@/utils/cardStatus';
-import { motion } from 'framer-motion';
 import { Progress, ModuleTile } from '@/components/ui';
 import { StreakCalendar } from '@/components/Streak';
 import { WeeklyPlanCard } from '@/components/Planner/WeeklyPlanCard';
@@ -94,7 +93,7 @@ const features = [
   { icon: '🔄', title: '卡片翻转', desc: '点击翻转，即时查看答案', color: '#58CC02' },
   { icon: '📊', title: '进度跟踪', desc: '记录每张卡的记住状态', color: '#1CB0F6' },
   { icon: '🔍', title: '智能筛选', desc: '按章节 / 难度精准过滤', color: '#FFC800' },
-  { icon: '⭐', title: '收藏重点', desc: '标记高频考点随时复习', color: '#CE82FF' },
+  { icon: '⭐', title: '收藏重点', desc: '标记高频考点随时复习', color: '#FFC800' },
 ];
 
 export function Home() {
@@ -147,11 +146,9 @@ export function Home() {
       </section>
 
       <div className="grid md:grid-cols-2 gap-4 mb-10 items-stretch">
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="surface-panel p-5 text-left h-full flex flex-col justify-center"
+        <div
+          className="if-rise-in surface-panel p-5 text-left h-full flex flex-col justify-center"
+          style={{ animationDelay: '200ms' }}
         >
           <div className="flex justify-between items-center mb-3">
             <span className="text-base font-extrabold text-[#3c3c3c]">学习进度</span>
@@ -161,7 +158,7 @@ export function Home() {
           <p className="text-sm text-[#afafaf] font-bold mt-2">
             已记住 {totalRemembered} / {totalCards} 张卡片
           </p>
-        </motion.div>
+        </div>
 
         <StreakCalendar />
       </div>
@@ -216,12 +213,10 @@ export function Home() {
         <h2 className="text-2xl font-extrabold text-[#3c3c3c] mb-5 text-center">核心功能</h2>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {features.map((feature, i) => (
-            <motion.div
+            <div
               key={feature.title}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 + i * 0.06 }}
-              className="surface-card p-5 text-center"
+              className="if-rise-in surface-card p-5 text-center"
+              style={{ animationDelay: `${300 + i * 60}ms` }}
             >
               <div
                 className="w-12 h-12 rounded-full mx-auto mb-3 flex items-center justify-center text-2xl border-b-4"
@@ -231,7 +226,7 @@ export function Home() {
               </div>
               <h3 className="font-extrabold text-[#3c3c3c] mb-1.5 text-base">{feature.title}</h3>
               <p className="text-sm text-[#777777] font-semibold">{feature.desc}</p>
-            </motion.div>
+            </div>
           ))}
         </div>
       </section>
