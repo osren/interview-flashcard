@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, ArrowUp, Check, ChevronDown } from 'lucide-react';
 import { Logo } from '@/components/Layout/Logo';
 import { Button } from '@/components/ui';
@@ -103,15 +102,11 @@ const chapters: Chapter[] = [
   },
 ];
 
-const fade = {
-  initial: { opacity: 0, y: 24 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, amount: 0.2 },
-};
-
 export function Intro() {
   const navigate = useNavigate();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const guideRef = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
 
@@ -165,13 +160,8 @@ export function Intro() {
         {/* 封面 */}
         <section className="border-b-2 border-[#f0f0f0] py-12 sm:py-20">
           <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
-            <motion.div
-              // 首屏标题/正文不做透明度入场：LCP 元素就在这里，
-              // 从 opacity 0 开始等于把 LCP 推到动画结束之后
-              initial={false}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-            >
+            {/* 首屏不做入场动画：LCP 元素就在这里，任何淡入都等于把 LCP 往后推 */}
+            <div>
               <p className="text-[12px] font-extrabold uppercase tracking-[0.18em] text-[#58CC02]">
                 2027 秋招 · 面试闪卡工作台
               </p>
@@ -207,16 +197,11 @@ export function Intro() {
                   </span>
                 ))}
               </div>
-            </motion.div>
+            </div>
 
-            <motion.div
-              initial={false}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.55, delay: 0.08 }}
-              className="px-2 sm:px-6"
-            >
+            <div className="px-2 sm:px-6">
               <HeroDeck />
-            </motion.div>
+            </div>
           </div>
         </section>
 
@@ -240,13 +225,7 @@ export function Intro() {
             {chapters.map((chapter, index) => {
               const artFirst = index % 2 === 1;
               return (
-                <motion.section
-                  key={chapter.id}
-                  id={chapter.id}
-                  {...(reduceMotion ? {} : fade)}
-                  transition={{ duration: 0.5 }}
-                  className="scroll-mt-24"
-                >
+                <section key={chapter.id} id={chapter.id} className="scroll-mt-24">
                   <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-14">
                     <div className={artFirst ? 'lg:order-2' : ''}>
                       <div className="flex items-center gap-3">
@@ -291,7 +270,7 @@ export function Intro() {
                       {chapter.art}
                     </div>
                   </div>
-                </motion.section>
+                </section>
               );
             })}
           </div>

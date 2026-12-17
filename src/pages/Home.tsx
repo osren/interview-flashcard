@@ -93,7 +93,7 @@ const features = [
   { icon: '🔄', title: '卡片翻转', desc: '点击翻转，即时查看答案', color: '#58CC02' },
   { icon: '📊', title: '进度跟踪', desc: '记录每张卡的记住状态', color: '#1CB0F6' },
   { icon: '🔍', title: '智能筛选', desc: '按章节 / 难度精准过滤', color: '#FFC800' },
-  { icon: '⭐', title: '收藏重点', desc: '标记高频考点随时复习', color: '#FFC800' },
+  { icon: '⭐', title: '收藏重点', desc: '标记高频考点随时复习', color: '#CE82FF' },
 ];
 
 export function Home() {
