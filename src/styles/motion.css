@@ -1,0 +1,17 @@
+/* ===== 轻量入场动画（替代 framer-motion 在首屏链路上的 41.7 KiB） =====
+   原来 Layout / Home / 弹窗都用 motion 做淡入、上浮、抽屉、
+   只是为了 150~300ms 的入场效果，却让整个动画库进了关键请求链。
+   这里用纯 CSS 关键帧等价替换，prefers-reduced-motion 下直接关掉。 */
+@keyframes if-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes if-rise-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes if-pop-in { from { opacity: 0; transform: scale(0.95) translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes if-sheet-in { from { transform: translateX(-100%); } to { transform: none; } }
+
+.if-fade-in { animation: if-fade-in 0.16s ease-out both; }
+.if-rise-in { animation: if-rise-in 0.3s cubic-bezier(0.22, 0.61, 0.36, 1) both; animation-delay: var(--if-delay, 0ms); }
+.if-pop-in { animation: if-pop-in 0.18s ease-out both; }
+.if-sheet-in { animation: if-sheet-in 0.24s cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .if-fade-in, .if-rise-in, .if-pop-in, .if-sheet-in { animation: none !important; }
+}

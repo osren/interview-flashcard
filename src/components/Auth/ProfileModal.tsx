@@ -1,5 +1,4 @@
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import { Camera, Save, X } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { uploadAvatar } from '@/lib/auth/profile';
@@ -99,19 +98,13 @@ export function ProfileModal({ open, onClose, required = false }: ProfileModalPr
   const canClose = !required || isProfileComplete(parseUserProfile(user.user_metadata));
 
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+    <>
+      <div
+        className="if-fade-in fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
         onClick={canClose ? onClose : undefined}
       >
-        <motion.div
-          initial={{ scale: 0.95, opacity: 0, y: 12 }}
-          animate={{ scale: 1, opacity: 1, y: 0 }}
-          exit={{ scale: 0.95, opacity: 0, y: 12 }}
-          className="w-full max-w-md bg-white rounded-2xl border-2 border-[#e5e5e5] border-b-4 border-b-[#d0d0d0] shadow-xl overflow-hidden"
+        <div
+          className="if-pop-in w-full max-w-md bg-white rounded-2xl border-2 border-[#e5e5e5] border-b-4 border-b-[#d0d0d0] shadow-xl overflow-hidden"
           onClick={(event) => event.stopPropagation()}
         >
           <div className="flex items-center justify-between px-5 py-4 border-b-2 border-[#e5e5e5] bg-[#f7f7f7]">
@@ -196,8 +189,8 @@ export function ProfileModal({ open, onClose, required = false }: ProfileModalPr
               {submitting ? '保存中...' : '保存资料'}
             </Button>
           </form>
-        </motion.div>
-      </motion.div>
-    </AnimatePresence>
+        </div>
+      </div>
+    </>
   );
 }
